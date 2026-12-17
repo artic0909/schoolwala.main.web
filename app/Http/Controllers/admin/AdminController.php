@@ -11,6 +11,7 @@ use App\Mail\WaiverRejectMail;
 use App\Models\AboutUs;
 use App\Models\Admin;
 use App\Models\Blog;
+use App\Models\Board;
 use App\Models\Chapter;
 use App\Models\Classes;
 use App\Models\ClassFAQ;
@@ -979,6 +980,65 @@ class AdminController extends Controller
     // Front Page End ==========================================================================================================================>
 
     // Course Related Start =========================================================================================================================>
+    public function adminBoardsView()
+    {
+        $boards = Board::latest()->get();
+
+        return view('admin.admin-boards', compact('boards'));
+    }
+
+    public function addBoard(Request $request)
+    {
+        try {
+            $request->validate([
+                'name' => 'required|string|max:255|unique:boards,name',
+            ]);
+
+            $board = new Board();
+            $board->name = $request->name;
+            $board->save();
+
+            return redirect()->route('admin.admin-boards')
+                ->with('success', 'Board created successfully!');
+        } catch (\Exception $e) {
+            return redirect()->route('admin.admin-boards')
+                ->with('error', 'Failed to create board: ' . $e->getMessage());
+        }
+    }
+
+    public function updateBoard(Request $request, $id)
+    {
+        try {
+            $request->validate([
+                'name' => 'required|string|max:255|unique:boards,name,' . $id,
+            ]);
+
+            $board = Board::findOrFail($id);
+            $board->name = $request->name;
+            $board->save();
+
+            return redirect()->route('admin.admin-boards')
+                ->with('success', 'Board updated successfully!');
+        } catch (\Exception $e) {
+            return redirect()->route('admin.admin-boards')
+                ->with('error', 'Failed to update board: ' . $e->getMessage());
+        }
+    }
+
+    public function deleteBoard($id)
+    {
+        try {
+            $board = Board::findOrFail($id);
+            $board->delete();
+
+            return redirect()->route('admin.admin-boards')
+                ->with('success', 'Board deleted successfully!');
+        } catch (\Exception $e) {
+            return redirect()->route('admin.admin-boards')
+                ->with('error', 'Failed to delete board: ' . $e->getMessage());
+        }
+    }
+
     public function adminClassesView()
     {
         $classes = Classes::all();

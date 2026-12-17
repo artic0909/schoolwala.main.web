@@ -47,6 +47,12 @@ Route::prefix('admin')->group(function () {
 
 
         // Course Related Routes Start =========================================================================================================================>
+        Route::get('/admin-boards', [AdminController::class, 'adminBoardsView'])->name('admin.admin-boards');
+        Route::post('/admin-boards', [AdminController::class, 'addBoard'])->name('admin.admin-boards.store');
+        Route::put('/admin-boards/{id}', [AdminController::class, 'updateBoard'])->name('admin.admin-boards.update');
+        Route::delete('/admin-boards/{id}', [AdminController::class, 'deleteBoard'])->name('admin.admin-boards.delete');
+
+
         Route::get('/admin-classes', [AdminController::class, 'adminClassesView'])->name('admin.admin-classes');
         Route::post('/admin-classes', [AdminController::class, 'addClass'])->name('admin.admin-classes.store');
         Route::put('/admin-class/{id}', [AdminController::class, 'updateClass'])->name('admin.admin-class.update');

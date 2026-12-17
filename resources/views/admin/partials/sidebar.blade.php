@@ -115,6 +115,12 @@
 
         <!-- Course -->
         <li class="menu-header small text-uppercase"><span class="menu-header-text">Course</span></li>
+        <li class="menu-item {{ request()->routeIs('admin.admin-boards') ? 'active' : '' }}">
+            <a href="{{ route('admin.admin-boards') }}" class="menu-link">
+                <i class="menu-icon tf-icons bx bx-collection"></i>
+                <div>Add Board</div>
+            </a>
+        </li>
         <li class="menu-item {{ request()->routeIs('admin.admin-classes') ? 'active' : '' }}">
             <a href="{{ route('admin.admin-classes') }}" class="menu-link">
                 <i class="menu-icon tf-icons bx bx-collection"></i>
