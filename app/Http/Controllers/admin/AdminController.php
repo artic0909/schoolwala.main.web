@@ -1483,26 +1483,62 @@ class AdminController extends Controller
 
     public function adminChaptersView(Request $request)
     {
-        $classes = Classes::all();
+        $boards = Board::orderBy('name')->get();
+        $classes = Classes::with('board')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('classes.*')
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
 
+        $boardId = $request->input('board_id');
         $classId = $request->input('class');
         $subjectId = $request->input('subject');
+        $search = trim((string) $request->input('search', ''));
 
-        $query = Chapter::with('class', 'subject');
+        $query = Chapter::with('class.board', 'subject')
+            ->leftJoin('classes', 'chapters.class_id', '=', 'classes.id')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->leftJoin('subjects', 'chapters.subject_id', '=', 'subjects.id')
+            ->select('chapters.*');
+
+        if ($boardId !== null && $boardId !== '') {
+            if ($boardId === 'none') {
+                $query->whereNull('classes.board_id');
+            } else {
+                $query->where('classes.board_id', $boardId);
+            }
+        }
 
         if ($classId) {
-            $query->where('class_id', $classId);
-        }
-        if ($subjectId) {
-            $query->where('subject_id', $subjectId);
+            $query->where('chapters.class_id', $classId);
         }
 
-        $chapters = $query->orderBy('id', 'desc')->paginate(10);
+        if ($subjectId) {
+            $query->where('chapters.subject_id', $subjectId);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('chapters.name', 'like', "%{$search}%")
+                  ->orWhere('subjects.name', 'like', "%{$search}%")
+                  ->orWhere('classes.name', 'like', "%{$search}%")
+                  ->orWhere('boards.name', 'like', "%{$search}%");
+            });
+        }
+
+        $chapters = $query
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->orderBy('chapters.id', 'desc')
+            ->paginate(10);
         $chapters->appends($request->all());
 
         $subjects = $classId ? Subject::where('class_id', $classId)->get() : collect();
 
-        return view('admin.admin-chapters', compact('classes', 'subjects', 'chapters', 'classId', 'subjectId'));
+        return view('admin.admin-chapters', compact('boards', 'classes', 'subjects', 'chapters', 'boardId', 'classId', 'subjectId'));
     }
 
 

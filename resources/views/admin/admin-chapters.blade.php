@@ -4,48 +4,6 @@
 
 @section('content')
 
-  <style>
-    .fab {
-      position: fixed;
-      right: 34px;
-      bottom: 54px;
-      width: 56px;
-      height: 56px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 9999px;
-      background: #0d6efd;
-      /* change color as you like */
-      color: #fff !important;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15),
-        0 6px 10px rgba(0, 0, 0, 0.08);
-      text-decoration: none;
-      z-index: 1050;
-      /* sits above most UI */
-      transition: transform 0.15s ease, box-shadow 0.15s ease,
-        filter 0.15s ease;
-    }
-
-    .fab:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18),
-        0 8px 14px rgba(0, 0, 0, 0.1);
-      filter: brightness(1.05);
-    }
-
-    .fab:focus-visible {
-      outline: 3px solid rgba(13, 110, 253, 0.45);
-      outline-offset: 2px;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .fab {
-        transition: none;
-      }
-    }
-  </style>
-
   <div class="row">
     <div class="col-lg-12 mb-4 order-0">
       <div class="card">
@@ -60,42 +18,169 @@
               </p>
             </div>
           </div>
-          <div class="col-sm-12 text-center text-sm-left">
-            <!-- filter -->
-            <div class="card-body pb-0 px-0 px-md-4 d-flex justify-content-end gap-2 mb-4">
+          <div class="col-sm-5 text-center text-sm-end">
+            <div class="card-body d-flex justify-content-sm-end justify-content-center align-items-center">
+              <button
+                type="button"
+                class="btn btn-primary"
+                data-bs-toggle="collapse"
+                data-bs-target="#addChapterToggleForm"
+                aria-expanded="false"
+                aria-controls="addChapterToggleForm">
+                <i class="bx bx-plus me-1"></i> Add Chapter
+              </button>
+            </div>
+          </div>
 
-              <select name="class" id="classFilter" class="form-select w-px-200" style="width: 200px;">
-                <option value="">Filter by Class</option>
-                @foreach ($classes as $class)
-                  <option value="{{ $class->id }}" {{ request('class') == $class->id ? 'selected' : '' }}>
-                    {{ $class->name }}
-                  </option>
-                @endforeach
+          <!-- Filters -->
+          <div class="col-lg-12 px-4 mb-3">
+            <form action="{{ route('admin.admin-chapters') }}" method="GET">
+              <div class="row g-2 align-items-end">
+                <div class="col-md-2 col-sm-6">
+                  <label for="filter_board_id" class="form-label small mb-1 fw-bold">Board</label>
+                  <select name="board_id" id="filter_board_id" class="form-select form-select-sm board-filter-select" data-target-class="#classFilter">
+                    <option value="">All Boards</option>
+                    @foreach ($boards as $board)
+                    <option value="{{ $board->id }}" {{ request('board_id') == $board->id ? 'selected' : '' }}>
+                      {{ $board->name }}
+                    </option>
+                    @endforeach
+                    <option value="none" {{ request('board_id') === 'none' ? 'selected' : '' }}>No Board</option>
+                  </select>
+                </div>
 
-              </select>
+                <div class="col-md-3 col-sm-6">
+                  <label for="classFilter" class="form-label small mb-1 fw-bold">Class</label>
+                  <select name="class" id="classFilter" class="form-select form-select-sm">
+                    <option value="">All Classes</option>
+                    @foreach ($classes as $class)
+                      <option
+                        value="{{ $class->id }}"
+                        data-board-id="{{ $class->board_id ?? 'none' }}"
+                        {{ request('class') == $class->id ? 'selected' : '' }}>
+                        {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
+                      </option>
+                    @endforeach
+                  </select>
+                </div>
 
-              <select name="subject" id="subjectFilter" class="form-select w-px-200" style="width: 200px;">
-                <option value="">Filter by Subject</option>
-                @foreach ($subjects as $subject)
-                  <option value="{{ $subject->id }}" {{ request('subject') == $subject->id ? 'selected' : '' }}>
-                    {{ $subject->name }}
-                  </option>
-                @endforeach
+                <div class="col-md-2 col-sm-6">
+                  <label for="subjectFilter" class="form-label small mb-1 fw-bold">Subject</label>
+                  <select name="subject" id="subjectFilter" class="form-select form-select-sm">
+                    <option value="">All Subjects</option>
+                    @foreach ($subjects as $subject)
+                      <option value="{{ $subject->id }}" {{ request('subject') == $subject->id ? 'selected' : '' }}>
+                        {{ $subject->name }}
+                      </option>
+                    @endforeach
+                  </select>
+                </div>
 
-              </select>
+                <div class="col-md-3 col-sm-6">
+                  <label for="filter_search" class="form-label small mb-1 fw-bold">Search</label>
+                  <input
+                    type="text"
+                    name="search"
+                    id="filter_search"
+                    class="form-control form-control-sm"
+                    placeholder="Search chapter, subject, class..."
+                    value="{{ request('search') }}">
+                </div>
 
-              <button id="filterBtn" class="btn btn-primary">Filter</button>
-              <button id="resetBtn" class="btn btn-secondary">Reset</button>
+                <div class="col-md-2 col-sm-12 d-flex gap-2">
+                  <button type="submit" class="btn btn-sm btn-primary w-100">
+                    <i class="bx bx-search me-1"></i> Filter
+                  </button>
+                  <a href="{{ route('admin.admin-chapters') }}" class="btn btn-sm btn-outline-secondary w-100">
+                    <i class="bx bx-reset me-1"></i> Reset
+                  </a>
+                </div>
+              </div>
+            </form>
+          </div>
 
+          <!-- Toggle Add Chapter Form -->
+          <div class="col-lg-12 px-4">
+            <div class="collapse mb-3" id="addChapterToggleForm">
+              <div class="card border shadow-none bg-light">
+                <div class="card-body">
+                  <h6 class="card-title text-primary mb-3">
+                    <i class="bx bx-plus-circle me-1"></i> Add New Chapter
+                  </h6>
+                  <form action="{{ route('admin.admin-chapters.store') }}" method="POST">
+                    @csrf
+                    <div class="row g-3">
+                      <div class="col-md-3">
+                        <label for="add_board_id" class="form-label small mb-1 fw-bold">Choose Board</label>
+                        <select id="add_board_id" class="form-select form-select-sm board-dependent-select" data-target-class="#class_id_add">
+                          <option value="">-- All / Select Board --</option>
+                          @foreach ($boards as $board)
+                          <option value="{{ $board->id }}" {{ request('board_id') == $board->id ? 'selected' : '' }}>
+                            {{ $board->name }}
+                          </option>
+                          @endforeach
+                          <option value="none" {{ request('board_id') === 'none' ? 'selected' : '' }}>No Board</option>
+                        </select>
+                      </div>
+
+                      <div class="col-md-3">
+                        <label for="class_id_add" class="form-label small mb-1 fw-bold">Choose Class <span class="text-danger">*</span></label>
+                        <select name="class_id" id="class_id_add" class="form-select form-select-sm class-select" data-selected-subject="{{ request('subject') }}" required>
+                          <option value="">-- Select Class --</option>
+                          @foreach ($classes as $class)
+                            <option
+                              value="{{ $class->id }}"
+                              data-board-id="{{ $class->board_id ?? 'none' }}"
+                              {{ request('class') == $class->id ? 'selected' : '' }}>
+                              {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
+                            </option>
+                          @endforeach
+                        </select>
+                      </div>
+
+                      <div class="col-md-3">
+                        <label for="subject_id_add" class="form-label small mb-1 fw-bold">Choose Subject <span class="text-danger">*</span></label>
+                        <select name="subject_id" id="subject_id_add" class="form-select form-select-sm subject-select" required>
+                          <option value="">-- Select Subject --</option>
+                          @foreach ($subjects as $subject)
+                            <option value="{{ $subject->id }}" {{ request('subject') == $subject->id ? 'selected' : '' }}>
+                              {{ $subject->name }}
+                            </option>
+                          @endforeach
+                        </select>
+                      </div>
+
+                      <div class="col-md-3">
+                        <label for="chapterNameAdd" class="form-label small mb-1 fw-bold">Chapter Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control form-control-sm" name="name" id="chapterNameAdd" placeholder="Enter chapter name" required />
+                      </div>
+
+                      <div class="col-12 d-flex justify-content-end gap-2">
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-secondary"
+                          data-bs-toggle="collapse"
+                          data-bs-target="#addChapterToggleForm">
+                          Close
+                        </button>
+                        <button type="submit" class="btn btn-sm btn-primary">
+                          <i class="bx bx-save me-1"></i> Save Chapter
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
             </div>
           </div>
 
           <div class="col-lg-12">
             <div class="table-responsive text-nowrap">
-              <table class="table table-hover table-bordered">
-                <thead>
+              <table class="table table-hover table-bordered align-middle mb-0">
+                <thead class="table-light">
                   <tr>
                     <th>SL</th>
+                    <th>Board</th>
                     <th>Class Names</th>
                     <th>Subjects</th>
                     <th>Chapters</th>
@@ -103,14 +188,21 @@
                   </tr>
                 </thead>
                 <tbody class="table-border-bottom-0">
-                  @foreach($chapters as $chapter)
+                  @forelse($chapters as $chapter)
                     <tr>
                       <td>
                         <strong>{{ ($chapters->currentPage() - 1) * $chapters->perPage() + $loop->iteration }}</strong>
                       </td>
 
-                      <td>{{ $chapter->class->name }}</td>
-                      <td>{{ $chapter->subject->name }}</td>
+                      <td>
+                        @if($chapter->class && $chapter->class->board)
+                          <span class="badge bg-label-info">{{ $chapter->class->board->name }}</span>
+                        @else
+                          <span class="text-muted">-</span>
+                        @endif
+                      </td>
+                      <td>{{ $chapter->class->name ?? '-' }}</td>
+                      <td>{{ $chapter->subject->name ?? '-' }}</td>
                       <td>{{ $chapter->name }}</td>
 
                       <td>
@@ -125,12 +217,16 @@
                         </button>
                       </td>
                     </tr>
-                  @endforeach
+                  @empty
+                    <tr>
+                      <td colspan="6" class="text-center py-4 text-muted">No chapters found.</td>
+                    </tr>
+                  @endforelse
                 </tbody>
                 <!-- Pagination -->
                 <tfoot>
                   <tr>
-                    <td colspan="5">
+                    <td colspan="6">
                       <div class="d-flex justify-content-center">
                         <div class="d-flex justify-content-center align-items-center mt-3">
                           @if ($chapters->onFirstPage())
@@ -168,57 +264,6 @@
     </div>
   </div>
 
-  <!-- Add Chapter Modal -->
-  <div class="modal fade" id="backDropModalAddClass" data-bs-backdrop="static" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-      <form class="modal-content" action="{{ route('admin.admin-chapters.store') }}" method="POST">
-        @csrf
-        <div class="modal-header">
-          <h5 class="modal-title" id="backDropModalTitle">
-            Add Chapter
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body">
-          <div class="row">
-            <div class="col mb-3">
-              <label for="nameBackdrop" class="form-label">Choose Class</label>
-              <select name="class_id" id="class_id_add" class="form-select class-select">
-                <option value="" selected>Choose Class</option>
-                @foreach ($classes as $class)
-                  <option value="{{ $class->id }}">{{ $class->name }}</option>
-                @endforeach
-              </select>
-            </div>
-          </div>
-
-          <div class="row">
-            <div class="col mb-3">
-              <label for="nameBackdrop" class="form-label">Choose Subject</label>
-              <select name="subject_id" id="subject_id_add" class="form-select subject-select">
-                <option value="" selected disabled>Choose Subject</option>
-                <!-- Subjects will be appended dynamically -->
-              </select>
-            </div>
-          </div>
-
-          <div class="row g-2">
-            <div class="col mb-3">
-              <label for="nameBackdrop" class="form-label">Chapter Name</label>
-              <input type="text" class="form-control" name="name" id="name" />
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-            Close
-          </button>
-          <button type="submit" class="btn btn-primary">Save</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- Edit Chapter Modal -->
   @foreach($chapters as $chapter)
     <div class="modal fade" id="backDropModalEditClass{{ $chapter->id }}" data-bs-backdrop="static" tabindex="-1">
@@ -233,6 +278,21 @@
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
+            @php
+              $selectedBoardId = $chapter->class ? ($chapter->class->board_id ?? 'none') : '';
+            @endphp
+            <div class="row">
+              <div class="col mb-3">
+                <label for="edit_board_id_{{ $chapter->id }}" class="form-label">Choose Board</label>
+                <select id="edit_board_id_{{ $chapter->id }}" class="form-select board-dependent-select" data-target-class="#class_id_edit{{ $chapter->id }}">
+                  <option value="">-- All / Select Board --</option>
+                  @foreach ($boards as $board)
+                  <option value="{{ $board->id }}" {{ $selectedBoardId == $board->id ? 'selected' : '' }}>{{ $board->name }}</option>
+                  @endforeach
+                  <option value="none" {{ $selectedBoardId === 'none' ? 'selected' : '' }}>No Board</option>
+                </select>
+              </div>
+            </div>
 
             <div class="row">
               <div class="col mb-3">
@@ -240,9 +300,13 @@
                 <select name="class_id" id="class_id_edit{{ $chapter->id }}" class="form-select class-select"
                   data-chapter-id="{{ $chapter->id }}" data-selected-class="{{ $chapter->class_id }}"
                   data-selected-subject="{{ $chapter->subject_id }}">
+                  <option value="">-- Select Class --</option>
                   @foreach ($classes as $class)
-                    <option value="{{ $class->id }}" {{ $class->id == $chapter->class_id ? 'selected' : '' }}>
-                      {{ $class->name }}
+                    <option
+                      value="{{ $class->id }}"
+                      data-board-id="{{ $class->board_id ?? 'none' }}"
+                      {{ $class->id == $chapter->class_id ? 'selected' : '' }}>
+                      {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
                     </option>
                   @endforeach
                 </select>
@@ -307,21 +371,43 @@
     </div>
   @endforeach
 
-  <!-- Add Button -->
-  <a type="button" data-bs-toggle="modal" data-bs-target="#backDropModalAddClass" class="fab" aria-label="Add new item"
-    title="Add">
-    Add
-  </a>
-
-
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 
   <script>
     $(document).ready(function () {
-      // --- Filter Logic ---
+      function filterClassesByBoard(boardSelect) {
+        const targetSelector = boardSelect.getAttribute('data-target-class');
+        const classSelect = document.querySelector(targetSelector);
+        if (!classSelect) return;
+
+        const selectedBoard = boardSelect.value;
+        const options = Array.from(classSelect.querySelectorAll('option[data-board-id]'));
+
+        options.forEach(function (opt) {
+          const optBoard = opt.getAttribute('data-board-id');
+          const match = !selectedBoard || optBoard === selectedBoard;
+          opt.hidden = !match;
+          opt.disabled = !match;
+        });
+
+        const currentSelected = classSelect.options[classSelect.selectedIndex];
+        if (currentSelected && currentSelected.hasAttribute('data-board-id') && currentSelected.disabled) {
+          classSelect.value = '';
+          $(classSelect).trigger('change');
+        }
+      }
+
+      document.querySelectorAll('.board-filter-select, .board-dependent-select').forEach(function (boardSelect) {
+        filterClassesByBoard(boardSelect);
+        boardSelect.addEventListener('change', function () {
+          filterClassesByBoard(this);
+        });
+      });
+
+      // --- Filter Class -> Subject Logic ---
       $('#classFilter').on('change', function () {
         let classId = $(this).val();
-        $('#subjectFilter').html('<option value="">Filter by Subject</option>');
+        $('#subjectFilter').html('<option value="">All Subjects</option>');
 
         if (classId) {
           let url = "{{ route('admin.get-subjects', ':id') }}".replace(':id', classId);
@@ -333,22 +419,7 @@
         }
       });
 
-      $('#filterBtn').on('click', function () {
-        let classId = $('#classFilter').val();
-        let subjectId = $('#subjectFilter').val();
-
-        let url = new URL(window.location.href);
-        url.searchParams.set('class', classId || '');
-        url.searchParams.set('subject', subjectId || '');
-        url.searchParams.set('page', 1);
-        window.location.href = url.toString();
-      });
-
-      $('#resetBtn').on('click', function () {
-        window.location.href = "{{ route('admin.admin-chapters') }}";
-      });
-
-      // --- Modal Logic ---
+      // --- Toggle Add Form & Edit Modal Class -> Subject Logic ---
       function loadSubjects(classId, subjectDropdown, selectedSubjectId) {
         subjectDropdown.empty().append('<option value="">Loading...</option>');
 
@@ -359,7 +430,7 @@
             url: url,
             type: "GET",
             success: function (data) {
-              subjectDropdown.empty().append('<option value="">Choose Subject</option>');
+              subjectDropdown.empty().append('<option value="">-- Select Subject --</option>');
               $.each(data, function (key, subject) {
                 let selected = subject.id == selectedSubjectId ? 'selected' : '';
                 subjectDropdown.append('<option value="' + subject.id + '" ' + selected + '>' + subject.name + '</option>');
@@ -367,31 +438,29 @@
             }
           });
         } else {
-          subjectDropdown.empty().append('<option value="">Choose Subject</option>');
+          subjectDropdown.empty().append('<option value="">-- Select Subject --</option>');
         }
       }
 
-      // On change event for modals
-      $(document).on('change', '.modal-body .class-select', function () {
+      $(document).on('change', '.class-select', function () {
         let classId = $(this).val();
-        let modalBody = $(this).closest('.modal-body');
-        let subjectDropdown = modalBody.find('.subject-select');
+        let container = $(this).closest('.modal-body, form');
+        let subjectDropdown = container.find('.subject-select');
 
         loadSubjects(classId, subjectDropdown, null);
       });
 
-      // On modal open (for edit) → load subjects for the preselected class
-      $('.modal-body .class-select').each(function () {
+      // Preload subjects for edit modals and pre-filtered toggle add form
+      $('.class-select').each(function () {
         let classId = $(this).val() || $(this).data('selected-class');
         let selectedSubjectId = $(this).data('selected-subject');
-        let modalBody = $(this).closest('.modal-body');
-        let subjectDropdown = modalBody.find('.subject-select');
+        let container = $(this).closest('.modal-body, form');
+        let subjectDropdown = container.find('.subject-select');
 
         if (classId) {
           loadSubjects(classId, subjectDropdown, selectedSubjectId);
         }
       });
-
     });
   </script>
 
