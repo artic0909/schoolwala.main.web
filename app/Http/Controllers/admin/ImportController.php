@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Board;
 use App\Models\Chapter;
 use App\Models\Classes;
 use App\Models\Video;
@@ -13,8 +14,15 @@ class ImportController extends Controller
 {
     public function index()
     {
-        $classes = Classes::all();
-        return view('admin.importer.form', compact('classes'));
+        $boards = Board::orderBy('name')->get();
+        $classes = Classes::with('board')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('classes.*')
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
+        return view('admin.importer.form', compact('boards', 'classes'));
     }
 
     public function import(Request $request)

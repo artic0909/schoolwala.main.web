@@ -38,17 +38,30 @@
                     @csrf
                     
                     <div class="row">
-                        <div class="col-md-6 mb-3">
+                        <div class="col-md-4 mb-3">
+                            <label for="board_id" class="form-label">Choose Board</label>
+                            <select id="board_id" class="form-select board-dependent-select" data-target-class="#class_id">
+                                <option value="">-- All / Select Board --</option>
+                                @foreach ($boards as $board)
+                                    <option value="{{ $board->id }}">{{ $board->name }}</option>
+                                @endforeach
+                                <option value="none">No Board</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
                             <label for="class_id" class="form-label">Choose Class</label>
                             <select name="class_id" id="class_id" class="form-select class-select" required>
                                 <option value="" selected disabled>Choose Class</option>
                                 @foreach ($classes as $class)
-                                    <option value="{{ $class->id }}">{{ $class->name }}</option>
+                                    <option value="{{ $class->id }}" data-board-id="{{ $class->board_id ?? 'none' }}">
+                                        {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
+                                    </option>
                                 @endforeach
                             </select>
                         </div>
                         
-                        <div class="col-md-6 mb-3">
+                        <div class="col-md-4 mb-3">
                             <label for="subject_id" class="form-label">Choose Subject</label>
                             <select name="subject_id" id="subject_id" class="form-select subject-select" required>
                                 <option value="" selected disabled>Choose Subject</option>
@@ -76,6 +89,36 @@
 <script>
     $(document).ready(function () {
         let subjectRoute = "{{ route('admin.get-subjects', ':classId') }}";
+
+        function filterClassesByBoard(boardSelect) {
+            const targetSelector = boardSelect.getAttribute('data-target-class');
+            const classSelect = document.querySelector(targetSelector);
+            if (!classSelect) return;
+
+            const selectedBoard = boardSelect.value;
+            const options = Array.from(classSelect.querySelectorAll('option[data-board-id]'));
+
+            options.forEach(function (opt) {
+                const optBoard = opt.getAttribute('data-board-id');
+                const match = !selectedBoard || optBoard === selectedBoard;
+                opt.hidden = !match;
+                opt.disabled = !match;
+            });
+
+            const currentSelected = classSelect.options[classSelect.selectedIndex];
+            if (currentSelected && currentSelected.hasAttribute('data-board-id') && currentSelected.disabled) {
+                classSelect.value = '';
+                $('#subject_id').html('<option value="" selected disabled>Choose Subject</option>');
+                $('#csv_upload_section').hide();
+            }
+        }
+
+        document.querySelectorAll('.board-dependent-select').forEach(function (boardSelect) {
+            filterClassesByBoard(boardSelect);
+            boardSelect.addEventListener('change', function () {
+                filterClassesByBoard(this);
+            });
+        });
         
         $('#class_id').on('change', function () {
             let classId = $(this).val();
