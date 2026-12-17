@@ -20,9 +20,10 @@ class PaymentsExport implements FromQuery, WithHeadings, WithMapping, ShouldAuto
     protected $status;
     protected $paymentMethod;
     protected $studentId;
+    protected $boardId;
     private $rowNumber = 0;
 
-    public function __construct($search = null, $classId = null, $fromDate = null, $toDate = null, $status = null, $paymentMethod = null, $studentId = null)
+    public function __construct($search = null, $classId = null, $fromDate = null, $toDate = null, $status = null, $paymentMethod = null, $studentId = null, $boardId = null)
     {
         $this->search = $search;
         $this->classId = $classId;
@@ -31,11 +32,22 @@ class PaymentsExport implements FromQuery, WithHeadings, WithMapping, ShouldAuto
         $this->status = $status;
         $this->paymentMethod = $paymentMethod;
         $this->studentId = $studentId;
+        $this->boardId = $boardId;
     }
 
     public function query()
     {
-        $query = Transaction::with(['student.groundPartner', 'class'])->latest('created_at');
+        $query = Transaction::with(['student.groundPartner', 'class.board'])->latest('created_at');
+
+        if ($this->boardId !== null && $this->boardId !== '') {
+            $query->whereHas('class', function ($cq) {
+                if ($this->boardId === 'none') {
+                    $cq->whereNull('board_id');
+                } else {
+                    $cq->where('board_id', $this->boardId);
+                }
+            });
+        }
 
         if (!empty($this->studentId)) {
             $query->where('student_id', $this->studentId);

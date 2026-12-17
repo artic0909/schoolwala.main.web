@@ -1929,7 +1929,16 @@ class AdminController extends Controller
     // Students Related Start =========================================================================================================================>
     public function adminStudentsView(Request $request)
     {
-        $classes = Classes::all();
+        $boards = Board::orderBy('name')->get();
+        $classes = Classes::with('board')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('classes.*')
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
+
+        $boardId = $request->input('board_id');
         $classId = $request->input('class_id');
         $search = $request->input('search');
         $paymentStatus = $request->input('payment_status');
@@ -1939,7 +1948,17 @@ class AdminController extends Controller
             $perPage = 10;
         }
 
-        $query = Student::with(['classes', 'groundPartner', 'subscribers', 'transactions'])->orderBy('id', 'desc');
+        $query = Student::with(['classes.board', 'groundPartner', 'subscribers', 'transactions'])->orderBy('id', 'desc');
+
+        if ($boardId !== null && $boardId !== '') {
+            $query->whereHas('classes', function ($cq) use ($boardId) {
+                if ($boardId === 'none') {
+                    $cq->whereNull('board_id');
+                } else {
+                    $cq->where('board_id', $boardId);
+                }
+            });
+        }
 
         if (!empty($classId)) {
             $query->where('class_id', $classId);
@@ -1988,7 +2007,7 @@ class AdminController extends Controller
         $students = $query->paginate($perPage);
         $students->appends($request->all());
 
-        return view('admin.admin-students', compact('students', 'classes', 'classId', 'search', 'paymentStatus', 'perPage'));
+        return view('admin.admin-students', compact('students', 'boards', 'classes', 'boardId', 'classId', 'search', 'paymentStatus', 'perPage'));
     }
 
     public function adminAddStudent(Request $request)
@@ -2209,13 +2228,53 @@ class AdminController extends Controller
         }
     }
 
-    public function adminTuitionFeesView()
+    public function adminTuitionFeesView(Request $request)
     {
-        $classes = Classes::all();
+        $boards = Board::orderBy('name')->get();
+        $classes = Classes::with('board')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('classes.*')
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
 
-        $feeses = Fees::with('class')->get();
+        $boardId = $request->input('board_id');
+        $classId = $request->input('class_id');
+        $search = trim((string) $request->input('search', ''));
 
-        return view('admin.admin-tuition-fees', compact('classes', 'feeses'));
+        $query = Fees::with('class.board')
+            ->leftJoin('classes', 'fees.class_id', '=', 'classes.id')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('fees.*');
+
+        if ($boardId !== null && $boardId !== '') {
+            if ($boardId === 'none') {
+                $query->whereNull('classes.board_id');
+            } else {
+                $query->where('classes.board_id', $boardId);
+            }
+        }
+
+        if (!empty($classId)) {
+            $query->where('fees.class_id', $classId);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('classes.name', 'like', "%{$search}%")
+                  ->orWhere('boards.name', 'like', "%{$search}%")
+                  ->orWhere('fees.amount', 'like', "%{$search}%");
+            });
+        }
+
+        $feeses = $query
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
+
+        return view('admin.admin-tuition-fees', compact('boards', 'classes', 'feeses', 'boardId', 'classId'));
     }
 
     public function adminTuitionFeesAdd(Request $request)
@@ -2426,10 +2485,18 @@ class AdminController extends Controller
 
     public function adminPaymentsView(Request $request)
     {
-        $classes = Classes::orderBy('name', 'asc')->get();
+        $boards = Board::orderBy('name')->get();
+        $classes = Classes::with('board')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('classes.*')
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
 
         // Get filter inputs
         $search = $request->input('search');
+        $boardId = $request->input('board_id');
         $classId = $request->input('class_id');
         $fromDate = $request->input('from_date');
         $toDate = $request->input('to_date');
@@ -2437,8 +2504,19 @@ class AdminController extends Controller
         $paymentMethod = $request->input('payment_method');
 
         // Build base query
-        $query = Transaction::with(['student.groundPartner', 'student.subscribers', 'class'])
+        $query = Transaction::with(['student.groundPartner', 'student.subscribers', 'class.board'])
             ->latest('created_at');
+
+        // Apply board filter
+        if ($boardId !== null && $boardId !== '') {
+            $query->whereHas('class', function ($cq) use ($boardId) {
+                if ($boardId === 'none') {
+                    $cq->whereNull('board_id');
+                } else {
+                    $cq->where('board_id', $boardId);
+                }
+            });
+        }
 
         // Apply search keyword filter
         if ($request->filled('search')) {
@@ -2504,6 +2582,7 @@ class AdminController extends Controller
             ->pluck('payment_method');
 
         return view('admin.admin-payments', compact(
+            'boards',
             'classes',
             'transactions',
             'totalPaymentsCount',
@@ -2512,6 +2591,7 @@ class AdminController extends Controller
             'todayCollection',
             'paymentMethods',
             'search',
+            'boardId',
             'classId',
             'fromDate',
             'toDate',
@@ -2523,6 +2603,7 @@ class AdminController extends Controller
     public function exportPayments(Request $request)
     {
         $search = $request->input('search');
+        $boardId = $request->input('board_id');
         $classId = $request->input('class_id');
         $fromDate = $request->input('from_date');
         $toDate = $request->input('to_date');
@@ -2535,7 +2616,7 @@ class AdminController extends Controller
         if ($format === 'csv') {
             try {
                 return Excel::download(
-                    new PaymentsExport($search, $classId, $fromDate, $toDate, $status, $paymentMethod),
+                    new PaymentsExport($search, $classId, $fromDate, $toDate, $status, $paymentMethod, null, $boardId),
                     $filename . '.csv',
                     \Maatwebsite\Excel\Excel::CSV
                 );
@@ -2546,7 +2627,7 @@ class AdminController extends Controller
 
         try {
             return Excel::download(
-                new PaymentsExport($search, $classId, $fromDate, $toDate, $status, $paymentMethod),
+                new PaymentsExport($search, $classId, $fromDate, $toDate, $status, $paymentMethod, null, $boardId),
                 $filename . '.xlsx'
             );
         } catch (\Throwable $e) {

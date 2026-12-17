@@ -4,49 +4,6 @@
 
 @section('content')
 
-
-<style>
-  .fab {
-    position: fixed;
-    right: 34px;
-    bottom: 54px;
-    width: 56px;
-    height: 56px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 9999px;
-    background: #0d6efd;
-    /* change color as you like */
-    color: #fff !important;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15),
-      0 6px 10px rgba(0, 0, 0, 0.08);
-    text-decoration: none;
-    z-index: 1050;
-    /* sits above most UI */
-    transition: transform 0.15s ease, box-shadow 0.15s ease,
-      filter 0.15s ease;
-  }
-
-  .fab:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18),
-      0 8px 14px rgba(0, 0, 0, 0.1);
-    filter: brightness(1.05);
-  }
-
-  .fab:focus-visible {
-    outline: 3px solid rgba(13, 110, 253, 0.45);
-    outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .fab {
-      transition: none;
-    }
-  }
-</style>
-
 <div class="row">
   <div class="col-lg-12 mb-4 order-0">
     <div class="card">
@@ -62,43 +19,169 @@
             </p>
           </div>
         </div>
-        <div class="col-sm-5 text-center text-sm-left">
-          <div class="card-body pb-0 px-0 px-md-4">
-            <img
-              src="{{ asset('./admin/assets/img/illustrations/man-with-laptop-light.png') }}"
-              height="140"
-              alt="View Badge User" />
+        <div class="col-sm-5 text-center text-sm-end">
+          <div class="card-body d-flex justify-content-sm-end justify-content-center align-items-center">
+            <button
+              type="button"
+              class="btn btn-primary"
+              data-bs-toggle="collapse"
+              data-bs-target="#addFeesToggleForm"
+              aria-expanded="false"
+              aria-controls="addFeesToggleForm">
+              <i class="bx bx-plus me-1"></i> Add Tuition Fees
+            </button>
           </div>
         </div>
 
-        <!-- Student Search Filter -->
-        <div
-          class="col-lg-12 mb-4 d-flex px-5 justify-content-end">
-          <button class="btn btn-info">Export</button>
+        <!-- Filters -->
+        <div class="col-lg-12 px-4 mb-3">
+          <form action="{{ route('admin.admin-tuition-fees') }}" method="GET">
+            <div class="row g-2 align-items-end">
+              <div class="col-md-3 col-sm-6">
+                <label for="filter_board_id" class="form-label small mb-1 fw-bold">Board</label>
+                <select name="board_id" id="filter_board_id" class="form-select form-select-sm board-filter-select" data-target-class="#filter_class_id">
+                  <option value="">All Boards</option>
+                  @foreach($boards as $board)
+                  <option value="{{ $board->id }}" {{ request('board_id') == $board->id ? 'selected' : '' }}>
+                    {{ $board->name }}
+                  </option>
+                  @endforeach
+                  <option value="none" {{ request('board_id') === 'none' ? 'selected' : '' }}>No Board</option>
+                </select>
+              </div>
+
+              <div class="col-md-3 col-sm-6">
+                <label for="filter_class_id" class="form-label small mb-1 fw-bold">Class</label>
+                <select name="class_id" id="filter_class_id" class="form-select form-select-sm">
+                  <option value="">All Classes</option>
+                  @foreach($classes as $class)
+                  <option
+                    value="{{ $class->id }}"
+                    data-board-id="{{ $class->board_id ?? 'none' }}"
+                    {{ request('class_id') == $class->id ? 'selected' : '' }}>
+                    {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
+                  </option>
+                  @endforeach
+                </select>
+              </div>
+
+              <div class="col-md-3 col-sm-6">
+                <label for="filter_search" class="form-label small mb-1 fw-bold">Search</label>
+                <input
+                  type="text"
+                  name="search"
+                  id="filter_search"
+                  class="form-control form-control-sm"
+                  placeholder="Class, board, amount..."
+                  value="{{ request('search') }}">
+              </div>
+
+              <div class="col-md-3 col-sm-12 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">
+                  <i class="bx bx-search me-1"></i> Filter
+                </button>
+                <a href="{{ route('admin.admin-tuition-fees') }}" class="btn btn-sm btn-outline-secondary w-100">
+                  <i class="bx bx-reset me-1"></i> Reset
+                </a>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Toggle Add Tuition Fees Form -->
+        <div class="col-lg-12 px-4">
+          <div class="collapse mb-3" id="addFeesToggleForm">
+            <div class="card border shadow-none bg-light">
+              <div class="card-body">
+                <h6 class="card-title text-primary mb-3">
+                  <i class="bx bx-plus-circle me-1"></i> Add New Tuition Fees
+                </h6>
+                <form action="{{ route('admin.admin-tuition-fees.add') }}" method="POST" enctype="multipart/form-data">
+                  @csrf
+                  <div class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                      <label for="add_board_id" class="form-label small mb-1 fw-bold">Choose Board</label>
+                      <select id="add_board_id" class="form-select form-select-sm board-dependent-select" data-target-class="#add_class_id">
+                        <option value="">-- All / Select Board --</option>
+                        @foreach($boards as $board)
+                        <option value="{{ $board->id }}" {{ request('board_id') == $board->id ? 'selected' : '' }}>
+                          {{ $board->name }}
+                        </option>
+                        @endforeach
+                        <option value="none" {{ request('board_id') === 'none' ? 'selected' : '' }}>No Board</option>
+                      </select>
+                    </div>
+
+                    <div class="col-md-4">
+                      <label for="add_class_id" class="form-label small mb-1 fw-bold">Choose Class <span class="text-danger">*</span></label>
+                      <select name="class_id" id="add_class_id" class="form-select form-select-sm" required>
+                        <option value="">-- Select Class --</option>
+                        @foreach($classes as $class)
+                        <option
+                          value="{{ $class->id }}"
+                          data-board-id="{{ $class->board_id ?? 'none' }}"
+                          {{ request('class_id') == $class->id ? 'selected' : '' }}>
+                          {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
+                        </option>
+                        @endforeach
+                      </select>
+                    </div>
+
+                    <div class="col-md-4">
+                      <label for="amountAdd" class="form-label small mb-1 fw-bold">Fees Amount <span class="text-danger">*</span></label>
+                      <input type="number" name="amount" id="amountAdd" class="form-control form-control-sm" placeholder="e.g., 199" required />
+                    </div>
+
+                    <div class="col-12 d-flex justify-content-end gap-2">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#addFeesToggleForm">
+                        Close
+                      </button>
+                      <button type="submit" class="btn btn-sm btn-primary">
+                        <i class="bx bx-save me-1"></i> Save Fees
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="col-lg-12">
           <div class="table-responsive text-nowrap">
-            <table class="table table-hover table-bordered">
-              <thead>
+            <table class="table table-hover table-bordered align-middle mb-0">
+              <thead class="table-light">
                 <tr>
                   <th>SL</th>
+                  <th>Board</th>
                   <th>Class Name</th>
                   <th>Fees Amount</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody class="table-border-bottom-0">
-                @foreach($feeses as $fees)
+                @forelse($feeses as $fees)
                 <tr>
                   <td>
                     <strong>{{ $loop->iteration }}</strong>
                   </td>
 
                   <td>
-                    <span class="badge bg-label-primary">{{$fees->class->name}}</span>
+                    @if($fees->class && $fees->class->board)
+                      <span class="badge bg-label-info">{{ $fees->class->board->name }}</span>
+                    @else
+                      <span class="text-muted">-</span>
+                    @endif
                   </td>
-                  <td>{{$fees->amount}}</td>
+
+                  <td>
+                    <span class="badge bg-label-primary">{{ $fees->class->name ?? '-' }}</span>
+                  </td>
+                  <td>₹{{ $fees->amount }}</td>
 
                   <td>
                     <button
@@ -118,67 +201,17 @@
                     </button>
                   </td>
                 </tr>
-                @endforeach
+                @empty
+                <tr>
+                  <td colspan="5" class="text-center py-4 text-muted">No tuition fees found.</td>
+                </tr>
+                @endforelse
               </tbody>
             </table>
           </div>
         </div>
       </div>
     </div>
-  </div>
-</div>
-
-<!-- Add Tuition Fees Modal -->
-<div
-  class="modal fade"
-  id="backDropModalAddClass"
-  data-bs-backdrop="static"
-  tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <form class="modal-content" action="{{ route('admin.admin-tuition-fees.add') }}" method="POST" enctype="multipart/form-data">
-      @csrf
-      <div class="modal-header">
-        <h5 class="modal-title" id="backDropModalTitle">
-          Add Tuition Fees
-        </h5>
-        <button
-          type="button"
-          class="btn-close"
-          data-bs-dismiss="modal"
-          aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <div class="row">
-          <div class="col mb-3">
-            <label for="nameBackdrop" class="form-label">Choose Class</label>
-            <select name="class_id" id="class_id" class="form-select">
-              <option value="" selected>Choose Class</option>
-              @foreach($classes as $class)
-              <option value="{{ $class->id }}">{{ $class->name }}</option>
-              @endforeach
-            </select>
-          </div>
-        </div>
-
-        <div class="row">
-          <div class="col mb-3">
-            <label for="nameBackdrop" class="form-label">Fees Amount</label>
-            <input type="number" name="amount" id="amount" class="form-control" />
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button
-          type="button"
-          class="btn btn-outline-secondary"
-          data-bs-dismiss="modal">
-          Close
-        </button>
-        <button type="submit" class="btn btn-primary">Save</button>
-
-      </div>
-    </form>
   </div>
 </div>
 
@@ -205,17 +238,35 @@
           aria-label="Close"></button>
       </div>
       <div class="modal-body">
+        @php
+          $selectedBoardId = $fees->class ? ($fees->class->board_id ?? 'none') : '';
+        @endphp
         <div class="row">
           <div class="col mb-3">
-            <label for="nameBackdrop" class="form-label">Choose Class</label>
-            <select name="class_id" id="class_id" class="form-select">
-              @if($fees->class)
-              <option value="{{ $fees->class->id }}" selected>{{ $fees->class->name }}</option>
-
-              @foreach($classes as $class)
-              <option value="{{ $class->id }}">{{ $class->name }}</option>
+            <label for="edit_board_id_{{ $fees->id }}" class="form-label">Choose Board</label>
+            <select id="edit_board_id_{{ $fees->id }}" class="form-select board-dependent-select" data-target-class="#edit_class_id_{{ $fees->id }}">
+              <option value="">-- All / Select Board --</option>
+              @foreach($boards as $board)
+              <option value="{{ $board->id }}" {{ $selectedBoardId == $board->id ? 'selected' : '' }}>{{ $board->name }}</option>
               @endforeach
-              @endif
+              <option value="none" {{ $selectedBoardId === 'none' ? 'selected' : '' }}>No Board</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col mb-3">
+            <label for="edit_class_id_{{ $fees->id }}" class="form-label">Choose Class</label>
+            <select name="class_id" id="edit_class_id_{{ $fees->id }}" class="form-select" required>
+              <option value="">-- Select Class --</option>
+              @foreach($classes as $class)
+              <option
+                value="{{ $class->id }}"
+                data-board-id="{{ $class->board_id ?? 'none' }}"
+                {{ $fees->class_id == $class->id ? 'selected' : '' }}>
+                {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
+              </option>
+              @endforeach
             </select>
           </div>
         </div>
@@ -288,15 +339,36 @@
 </div>
 @endforeach
 
-<!-- Add Button -->
-<a
-  type="button"
-  data-bs-toggle="modal"
-  data-bs-target="#backDropModalAddClass"
-  class="fab"
-  aria-label="Add new item"
-  title="Add">
-  Add
-</a>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  function filterClassesByBoard(boardSelect) {
+    const targetSelector = boardSelect.getAttribute('data-target-class');
+    const classSelect = document.querySelector(targetSelector);
+    if (!classSelect) return;
+
+    const selectedBoard = boardSelect.value;
+    const options = Array.from(classSelect.querySelectorAll('option[data-board-id]'));
+
+    options.forEach(function (opt) {
+      const optBoard = opt.getAttribute('data-board-id');
+      const match = !selectedBoard || optBoard === selectedBoard;
+      opt.hidden = !match;
+      opt.disabled = !match;
+    });
+
+    const currentSelected = classSelect.options[classSelect.selectedIndex];
+    if (currentSelected && currentSelected.hasAttribute('data-board-id') && currentSelected.disabled) {
+      classSelect.value = '';
+    }
+  }
+
+  document.querySelectorAll('.board-filter-select, .board-dependent-select').forEach(function (boardSelect) {
+    filterClassesByBoard(boardSelect);
+    boardSelect.addEventListener('change', function () {
+      filterClassesByBoard(this);
+    });
+  });
+});
+</script>
 
 @endsection

@@ -5,46 +5,6 @@
 @section('content')
 
 <style>
-  .fab {
-    position: fixed;
-    right: 34px;
-    bottom: 54px;
-    width: 56px;
-    height: 56px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 9999px;
-    background: #0d6efd;
-    /* change color as you like */
-    color: #fff !important;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15),
-      0 6px 10px rgba(0, 0, 0, 0.08);
-    text-decoration: none;
-    z-index: 1050;
-    /* sits above most UI */
-    transition: transform 0.15s ease, box-shadow 0.15s ease,
-      filter 0.15s ease;
-  }
-
-  .fab:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18),
-      0 8px 14px rgba(0, 0, 0, 0.1);
-    filter: brightness(1.05);
-  }
-
-  .fab:focus-visible {
-    outline: 3px solid rgba(13, 110, 253, 0.45);
-    outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .fab {
-      transition: none;
-    }
-  }
-
   /* Table styling */
   .table-students th {
     font-size: 0.78rem;
@@ -105,27 +65,49 @@
             </p>
           </div>
         </div>
-        <div class="col-sm-5 text-center text-sm-left">
-          <div class="card-body pb-0 px-0 px-md-4">
-            <img
-              src="{{ asset('./admin/assets/img/illustrations/man-with-laptop-light.png') }}"
-              height="140"
-              alt="View Badge User" />
+        <div class="col-sm-5 text-center text-sm-end">
+          <div class="card-body d-flex justify-content-sm-end justify-content-center align-items-center">
+            <button
+              type="button"
+              class="btn btn-primary"
+              data-bs-toggle="collapse"
+              data-bs-target="#addStudentToggleForm"
+              aria-expanded="false"
+              aria-controls="addStudentToggleForm">
+              <i class="bx bx-plus me-1"></i> Add Student
+            </button>
           </div>
         </div>
 
         <!-- Student Search Filter -->
-        <div class="col-lg-12 mb-3">
+        <div class="col-lg-12 px-4 mb-3">
           <form action="{{ route('admin.admin-students') }}" method="GET">
-            <div class="row g-2 align-items-center">
+            <div class="row g-2 align-items-end">
+              <!-- Choose Board -->
+              <div class="col-md-2 col-sm-6">
+                <label for="filter_board_id" class="form-label small mb-1 fw-bold">Board</label>
+                <select name="board_id" id="filter_board_id" class="form-select form-select-sm board-filter-select" data-target-class="#class_id">
+                  <option value="">All Boards</option>
+                  @foreach($boards as $board)
+                  <option value="{{ $board->id }}" {{ request('board_id') == $board->id ? 'selected' : '' }}>
+                    {{ $board->name }}
+                  </option>
+                  @endforeach
+                  <option value="none" {{ request('board_id') === 'none' ? 'selected' : '' }}>No Board</option>
+                </select>
+              </div>
+
               <!-- Choose Class -->
-              <div class="col-md-3 col-sm-6">
+              <div class="col-md-2 col-sm-6">
                 <label for="class_id" class="form-label small mb-1 fw-bold">Class</label>
                 <select name="class_id" id="class_id" class="form-select form-select-sm">
                   <option value="">All Classes</option>
                   @foreach($classes as $class)
-                  <option value="{{ $class->id }}" {{ (isset($classId) && $classId == $class->id) || request('class_id') == $class->id ? 'selected' : '' }}>
-                    {{ $class->name }}
+                  <option
+                    value="{{ $class->id }}"
+                    data-board-id="{{ $class->board_id ?? 'none' }}"
+                    {{ (isset($classId) && $classId == $class->id) || request('class_id') == $class->id ? 'selected' : '' }}>
+                    {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
                   </option>
                   @endforeach
                 </select>
@@ -144,7 +126,7 @@
               </div>
 
               <!-- Search Input -->
-              <div class="col-md-3 col-sm-6">
+              <div class="col-md-2 col-sm-6">
                 <label for="search" class="form-label small mb-1 fw-bold">Search</label>
                 <input type="text" name="search" id="search" class="form-control form-control-sm" placeholder="Name, ID, mobile, email..." value="{{ request('search') }}">
               </div>
@@ -171,6 +153,107 @@
               </div>
             </div>
           </form>
+        </div>
+
+        <!-- Toggle Add Student Form -->
+        <div class="col-lg-12 px-4">
+          <div class="collapse mb-3" id="addStudentToggleForm">
+            <div class="card border shadow-none bg-light">
+              <div class="card-body">
+                <h6 class="card-title text-primary mb-3">
+                  <i class="bx bx-plus-circle me-1"></i> Add New Student
+                </h6>
+                <form method="POST" action="{{ route('admin.admin-students.add') }}">
+                  @csrf
+                  <div class="row g-3">
+                    <div class="col-md-3">
+                      <label class="form-label small mb-1 fw-bold">Student Type <span class="text-danger">*</span></label>
+                      <select name="type" class="form-select form-select-sm" required>
+                        <option value="regular" {{ old('type') == 'regular' ? 'selected' : '' }}>Regular</option>
+                        <option value="waiver" {{ old('type') == 'waiver' ? 'selected' : '' }}>Waiver</option>
+                      </select>
+                    </div>
+
+                    <div class="col-md-3">
+                      <label for="add_board_id" class="form-label small mb-1 fw-bold">Choose Board</label>
+                      <select id="add_board_id" class="form-select form-select-sm board-dependent-select" data-target-class="#add_class_id">
+                        <option value="">-- All / Select Board --</option>
+                        @foreach($boards as $board)
+                        <option value="{{ $board->id }}" {{ request('board_id') == $board->id ? 'selected' : '' }}>
+                          {{ $board->name }}
+                        </option>
+                        @endforeach
+                        <option value="none" {{ request('board_id') === 'none' ? 'selected' : '' }}>No Board</option>
+                      </select>
+                    </div>
+
+                    <div class="col-md-3">
+                      <label for="add_class_id" class="form-label small mb-1 fw-bold">Choose Class <span class="text-danger">*</span></label>
+                      <select name="class_id" id="add_class_id" class="form-select form-select-sm" required>
+                        <option value="">Select Class</option>
+                        @foreach($classes as $class)
+                        <option
+                          value="{{ $class->id }}"
+                          data-board-id="{{ $class->board_id ?? 'none' }}"
+                          {{ (old('class_id', request('class_id')) == $class->id) ? 'selected' : '' }}>
+                          {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
+                        </option>
+                        @endforeach
+                      </select>
+                    </div>
+
+                    <div class="col-md-3">
+                      <label class="form-label small mb-1 fw-bold">Student's Age <span class="text-danger">*</span></label>
+                      <input type="text" name="age" class="form-control form-control-sm" value="{{ old('age') }}" required />
+                    </div>
+
+                    <div class="col-md-3">
+                      <label class="form-label small mb-1 fw-bold">Student's Name <span class="text-danger">*</span></label>
+                      <input type="text" name="student_name" class="form-control form-control-sm" value="{{ old('student_name') }}" required />
+                    </div>
+
+                    <div class="col-md-3">
+                      <label class="form-label small mb-1 fw-bold">Parent's Name <span class="text-danger">*</span></label>
+                      <input type="text" name="parent_name" class="form-control form-control-sm" value="{{ old('parent_name') }}" required />
+                    </div>
+
+                    <div class="col-md-3">
+                      <label class="form-label small mb-1 fw-bold">Email ID <span class="text-danger">*</span></label>
+                      <input type="email" name="email" class="form-control form-control-sm" value="{{ old('email') }}" required />
+                    </div>
+
+                    <div class="col-md-3">
+                      <label class="form-label small mb-1 fw-bold">Mobile <span class="text-danger">*</span></label>
+                      <input type="text" name="mobile" class="form-control form-control-sm" value="{{ old('mobile') }}" required />
+                    </div>
+
+                    <div class="col-md-4">
+                      <label class="form-label small mb-1 fw-bold">Password <span class="text-danger">*</span></label>
+                      <input type="password" name="password" class="form-control form-control-sm" required />
+                    </div>
+
+                    <div class="col-md-4">
+                      <label class="form-label small mb-1 fw-bold">Confirm Password <span class="text-danger">*</span></label>
+                      <input type="password" name="password_confirmation" class="form-control form-control-sm" required />
+                    </div>
+
+                    <div class="col-md-4 d-flex align-items-end justify-content-end gap-2">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#addStudentToggleForm">
+                        Close
+                      </button>
+                      <button type="submit" class="btn btn-sm btn-primary">
+                        <i class="bx bx-save me-1"></i> Save Student
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="col-lg-12">
@@ -225,6 +308,11 @@
 
                   <td class="text-center">
                     <span class="badge bg-label-warning text-nowrap">{{ $student->classes->name ?? '-' }}</span>
+                    @if($student->classes && $student->classes->board)
+                      <div class="mt-1">
+                        <span class="badge bg-label-info text-nowrap">{{ $student->classes->board->name }}</span>
+                      </div>
+                    @endif
                   </td>
 
                   <td>
@@ -339,92 +427,6 @@
   </div>
 </div>
 
-<!-- Add Student Modal -->
-<div
-  class="modal fade"
-  id="backDropModalAddClass"
-  data-bs-backdrop="static"
-  tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
-    <form class="modal-content" method="POST" action="{{ route('admin.admin-students.add') }}">
-      @csrf
-      <div class="modal-header">
-        <h5 class="modal-title">Add Student</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-
-      <div class="modal-body">
-        <div class="row">
-          <div class="col mb-3">
-            <label class="form-label">Choose Student Type</label>
-            <select name="type" class="form-select">
-              <option value="regular" {{ old('type') == 'regular' ? 'selected' : '' }}>Regular</option>
-              <option value="waiver" {{ old('type') == 'waiver' ? 'selected' : '' }}>Waiver</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="row">
-          <div class="col mb-3">
-            <label class="form-label">Parent's Name</label>
-            <input type="text" name="parent_name" class="form-control" value="{{ old('parent_name') }}" />
-          </div>
-          <div class="col mb-3">
-            <label class="form-label">Student's Name</label>
-            <input type="text" name="student_name" class="form-control" value="{{ old('student_name') }}" />
-          </div>
-        </div>
-
-        <div class="row">
-          <div class="col mb-3">
-            <label class="form-label">Email ID</label>
-            <input type="text" name="email" class="form-control" value="{{ old('email') }}" />
-          </div>
-          <div class="col mb-3">
-            <label class="form-label">Mobile</label>
-            <input type="text" name="mobile" class="form-control" value="{{ old('mobile') }}" />
-          </div>
-        </div>
-
-        <div class="row">
-          <div class="col mb-3">
-            <label class="form-label">Student's Age</label>
-            <input type="text" name="age" class="form-control" value="{{ old('age') }}" />
-          </div>
-          <div class="col mb-3">
-            <label class="form-label">Choose Class</label>
-            <select name="class_id" class="form-select">
-              <option value="" selected disabled>Select Class</option>
-              @foreach($classes as $class)
-              <option value="{{ $class->id }}" {{ old('class_id') == $class->id ? 'selected' : '' }}>
-                {{ $class->name }}
-              </option>
-              @endforeach
-            </select>
-          </div>
-        </div>
-
-        <div class="row">
-          <div class="col mb-3">
-            <label class="form-label">Password</label>
-            <input type="password" name="password" class="form-control" />
-          </div>
-          <div class="col mb-3">
-            <label class="form-label">Confirm Password</label>
-            <input type="password" name="password_confirmation" class="form-control" />
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
-        <button type="submit" class="btn btn-primary">Save</button>
-      </div>
-    </form>
-
-  </div>
-</div>
-
 <!-- Edit Student Modal -->
 @foreach ($students as $student)
 <div class="modal fade" id="backDropModalEditClass{{ $student->id }}" data-bs-backdrop="static" tabindex="-1">
@@ -474,18 +476,35 @@
           </div>
         </div>
 
-        {{-- AGE + CLASS --}}
+        {{-- AGE + BOARD + CLASS --}}
+        @php
+          $selectedBoardId = $student->classes ? ($student->classes->board_id ?? 'none') : '';
+        @endphp
         <div class="row">
-          <div class="col mb-3">
+          <div class="col-md-4 mb-3">
             <label class="form-label">Student's Age</label>
             <input type="text" name="age" class="form-control" value="{{ old('age', $student->age) }}" />
           </div>
-          <div class="col mb-3">
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Choose Board</label>
+            <select id="edit_board_id_{{ $student->id }}" class="form-select board-dependent-select" data-target-class="#edit_class_id_{{ $student->id }}">
+              <option value="">-- All / Select Board --</option>
+              @foreach($boards as $board)
+              <option value="{{ $board->id }}" {{ $selectedBoardId == $board->id ? 'selected' : '' }}>{{ $board->name }}</option>
+              @endforeach
+              <option value="none" {{ $selectedBoardId === 'none' ? 'selected' : '' }}>No Board</option>
+            </select>
+          </div>
+          <div class="col-md-4 mb-3">
             <label class="form-label">Choose Class</label>
-            <select name="class_id" class="form-select">
+            <select name="class_id" id="edit_class_id_{{ $student->id }}" class="form-select">
+              <option value="">-- Select Class --</option>
               @foreach($classes as $class)
-              <option value="{{ $class->id }}" {{ $student->class_id == $class->id ? 'selected' : '' }}>
-                {{ $class->name }}
+              <option
+                value="{{ $class->id }}"
+                data-board-id="{{ $class->board_id ?? 'none' }}"
+                {{ $student->class_id == $class->id ? 'selected' : '' }}>
+                {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
               </option>
               @endforeach
             </select>
@@ -652,15 +671,36 @@
 </div>
 @endforeach
 
-<!-- Add Button -->
-<a
-  type="button"
-  data-bs-toggle="modal"
-  data-bs-target="#backDropModalAddClass"
-  class="fab"
-  aria-label="Add new item"
-  title="Add">
-  Add
-</a>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  function filterClassesByBoard(boardSelect) {
+    const targetSelector = boardSelect.getAttribute('data-target-class');
+    const classSelect = document.querySelector(targetSelector);
+    if (!classSelect) return;
+
+    const selectedBoard = boardSelect.value;
+    const options = Array.from(classSelect.querySelectorAll('option[data-board-id]'));
+
+    options.forEach(function (opt) {
+      const optBoard = opt.getAttribute('data-board-id');
+      const match = !selectedBoard || optBoard === selectedBoard;
+      opt.hidden = !match;
+      opt.disabled = !match;
+    });
+
+    const currentSelected = classSelect.options[classSelect.selectedIndex];
+    if (currentSelected && currentSelected.hasAttribute('data-board-id') && currentSelected.disabled) {
+      classSelect.value = '';
+    }
+  }
+
+  document.querySelectorAll('.board-filter-select, .board-dependent-select').forEach(function (boardSelect) {
+    filterClassesByBoard(boardSelect);
+    boardSelect.addEventListener('change', function () {
+      filterClassesByBoard(this);
+    });
+  });
+});
+</script>
 
 @endsection
