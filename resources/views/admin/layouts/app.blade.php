@@ -95,6 +95,41 @@
             background-color: #198754 !important;
         }
 
+        /* Full-width fluid admin layout on all screen sizes & zoom levels */
+        .container-xxl,
+        .layout-navbar.container-xxl {
+            max-width: 100% !important;
+            width: 100% !important;
+        }
+
+        /* Global professional table styling across admin panel */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .table {
+            width: 100% !important;
+        }
+
+        .table thead th {
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            background-color: #f8f9fa;
+            color: #566a7f;
+            border-bottom: 1px solid #d9dee3;
+            white-space: nowrap;
+            vertical-align: middle;
+            padding: 0.78rem 1rem;
+        }
+
+        .table tbody td {
+            vertical-align: middle;
+            padding: 0.72rem 1rem;
+        }
+
         .custom-success-popup,
         .custom-error-popup {
             position: fixed;
