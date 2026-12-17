@@ -121,12 +121,6 @@
 
 <!-- CONTACT US-->
 <div class="container">
-    <!-- Breadcrumb -->
-    <div class="breadcrumb">
-        <a href="#"><i class="fas fa-home"></i> Home</a>
-        <span>/</span>
-        <span class="current"><i class="fas fa-info-circle"></i> Contact Us</span>
-    </div>
 
     <!-- Hero Section -->
     <div class="contact-hero">
@@ -313,70 +307,101 @@
                 @endforeach
 
                 <!-- Modal -->
+                <style>
+                    #resultPopup .result-content {
+                        max-width: 680px !important;
+                        width: 92% !important;
+                        max-height: 90vh;
+                        overflow-y: auto;
+                        padding: 28px 30px !important;
+                        border-radius: 18px !important;
+                        text-align: left !important;
+                        position: relative;
+                    }
+                    .waiver-modal-header {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        margin-bottom: 18px;
+                        padding-bottom: 12px;
+                        border-bottom: 1px solid #f1f5f9;
+                    }
+                    .waiver-modal-header .result-title {
+                        margin: 0 !important;
+                        font-size: 1.55rem;
+                    }
+                    .waiver-modal-close {
+                        background: #f3f4f6;
+                        border: none;
+                        width: 34px;
+                        height: 34px;
+                        border-radius: 50%;
+                        font-size: 1.2rem;
+                        line-height: 1;
+                        color: #4b5563;
+                        cursor: pointer;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                    }
+                    .waiver-modal-close:hover {
+                        background: #e5e7eb;
+                        color: #111827;
+                    }
+                    .waiver-form-grid {
+                        display: grid;
+                        grid-template-columns: repeat(2, minmax(0, 1fr));
+                        gap: 14px 16px;
+                    }
+                    .waiver-form-grid .form-group {
+                        margin-bottom: 0 !important;
+                        width: 100%;
+                    }
+                    .waiver-form-grid .full-span {
+                        grid-column: 1 / -1;
+                    }
+                    .waiver-form-grid .form-label {
+                        font-size: 0.86rem;
+                        font-weight: 600;
+                        margin-bottom: 6px;
+                        display: block;
+                    }
+                    .waiver-form-grid .form-control {
+                        width: 100%;
+                        padding: 10px 13px;
+                        border-radius: 10px;
+                    }
+                    @media (max-width: 600px) {
+                        #resultPopup .result-content {
+                            padding: 20px 18px !important;
+                        }
+                        .waiver-form-grid {
+                            grid-template-columns: 1fr;
+                        }
+                    }
+                </style>
                 <div class="result-popup" id="resultPopup">
                     <div class="result-content">
-                        <h2 class="result-title">Waiver Request Form</h2>
+                        <div class="waiver-modal-header">
+                            <h2 class="result-title">Waiver Request Form</h2>
+                            <button type="button" class="waiver-modal-close" id="closeWaiverModal" aria-label="Close">&times;</button>
+                        </div>
                         @guest
                         <form action="{{ route('student.waiver.submit') }}" method="POST">
                             @csrf
-
-                            <div
-                                class="d-flex"
-                                style="
-                      display: flex;
-                      justify-content: space-between;
-                      align-items: center;
-                      gap: 5px;
-                    ">
+                            <div class="waiver-form-grid">
                                 <div class="form-group">
-                                    <label class="form-label" for="name">
-                                        <i class="fas fa-user"></i> Parent's Name
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="name"
-                                        name="p_name"
-                                        class="form-control"
-                                        placeholder="Enter Parent's Name" />
+                                    <label class="form-label">Parent's Name</label>
+                                    <input type="text" name="p_name" class="form-control" placeholder="Enter Parent's Name" required />
                                 </div>
 
                                 <div class="form-group">
-                                    <label class="form-label" for="name">
-                                        <i class="fas fa-user"></i> Child's Name
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="name"
-                                        name="c_name"
-                                        class="form-control"
-                                        placeholder="Enter Child's Name" />
+                                    <label class="form-label">Child's Name</label>
+                                    <input type="text" name="c_name" class="form-control" placeholder="Enter Child's Name" required />
                                 </div>
-                            </div>
 
-                            <div
-                                class="d-flex"
-                                style="
-                      display: flex;
-                      justify-content: space-between;
-                      align-items: center;
-                      gap: 5px;
-                    ">
                                 <div class="form-group">
-                                    <label class="form-label" for="name">
-                                        <i class="fas fa-calendar"></i> Child's Age
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="name"
-                                        name="c_age"
-                                        class="form-control"
-                                        placeholder="Age" />
-                                </div>
-
-                                <div class="form-group" style="width: 100%">
-                                    <label class="form-label">
-                                        <i class="fas fa-layer-group"></i> Choose Board
-                                    </label>
+                                    <label class="form-label">Choose Board</label>
                                     <select class="form-control board-dependent-select">
                                         <option value="">All Boards</option>
                                         @foreach ($boards as $board)
@@ -385,11 +410,9 @@
                                     </select>
                                 </div>
 
-                                <div class="form-group" style="width: 100%">
-                                    <label class="form-label">
-                                        <i class="fas fa-table"></i> Choose Class
-                                    </label>
-                                    <select name="class_id" class="form-control class-dependent-select">
+                                <div class="form-group">
+                                    <label class="form-label">Choose Class</label>
+                                    <select name="class_id" class="form-control class-dependent-select" required>
                                         <option value="">Choose Class</option>
                                         @foreach ($classes as $class)
                                         <option value="{{ $class->id }}" data-board-id="{{ $class->board_id ?? 'none' }}">
@@ -398,115 +421,52 @@
                                         @endforeach
                                     </select>
                                 </div>
-                            </div>
 
-                            <div
-                                class="d-flex"
-                                style="
-                      display: flex;
-                      justify-content: space-between;
-                      align-items: center;
-                      gap: 5px;
-                    ">
                                 <div class="form-group">
-                                    <label class="form-label" for="name">
-                                        <i class="fas fa-envelope"></i> Email
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="name"
-                                        name="email"
-                                        class="form-control"
-                                        placeholder="Email" />
+                                    <label class="form-label">Child's Age</label>
+                                    <input type="number" name="c_age" class="form-control" placeholder="Enter Age" required />
                                 </div>
 
                                 <div class="form-group">
-                                    <label class="form-label" for="name">
-                                        <i class="fas fa-phone"></i> Mobile
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="name"
-                                        name="mobile"
-                                        class="form-control"
-                                        placeholder="Mobile" />
+                                    <label class="form-label">Mobile</label>
+                                    <input type="tel" name="mobile" class="form-control" placeholder="Enter Mobile Number" required />
+                                </div>
+
+                                <div class="form-group full-span">
+                                    <label class="form-label">Email</label>
+                                    <input type="email" name="email" class="form-control" placeholder="Enter Email Address" required />
+                                </div>
+
+                                <div class="form-group full-span">
+                                    <label class="form-label">Address</label>
+                                    <textarea name="address" class="form-control" rows="3" placeholder="Enter Full Address" required></textarea>
+                                </div>
+
+                                <div class="full-span mt-2">
+                                    <button type="submit" class="btn-submit" style="width: 100%;">
+                                        Send Request
+                                    </button>
                                 </div>
                             </div>
-
-                            <div class="form-group">
-                                <label class="form-label" for="name">
-                                    <i class="fas fa-location-arrow"></i> Address
-                                </label>
-                                <textarea name="address" id="address" class="form-control"></textarea>
-                            </div>
-
-                            <button type="submit" class="btn-submit">
-                                <i class="fas fa-paper-plane"></i> Send Request
-                            </button>
                         </form>
                         @endguest
 
                         @auth
                         <form action="{{ route('student.waiver-student.submit') }}" method="POST">
                             @csrf
-
-                            <div
-                                class="d-flex"
-                                style="
-                      display: flex;
-                      justify-content: space-between;
-                      align-items: center;
-                      gap: 5px;
-                    ">
+                            <div class="waiver-form-grid">
                                 <div class="form-group">
-                                    <label class="form-label" for="name">
-                                        <i class="fas fa-user"></i> Parent's Name
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="name"
-                                        name="p_name"
-                                        class="form-control"
-                                        placeholder="Enter Parent's Name" />
+                                    <label class="form-label">Parent's Name</label>
+                                    <input type="text" name="p_name" class="form-control" placeholder="Enter Parent's Name" required />
                                 </div>
 
                                 <div class="form-group">
-                                    <label class="form-label" for="name">
-                                        <i class="fas fa-user"></i> Child's Name
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="name"
-                                        name="c_name"
-                                        class="form-control"
-                                        placeholder="Enter Child's Name" />
+                                    <label class="form-label">Child's Name</label>
+                                    <input type="text" name="c_name" class="form-control" placeholder="Enter Child's Name" required />
                                 </div>
-                            </div>
 
-                            <div
-                                class="d-flex"
-                                style="
-                      display: flex;
-                      justify-content: space-between;
-                      align-items: center;
-                      gap: 5px;
-                    ">
                                 <div class="form-group">
-                                    <label class="form-label" for="name">
-                                        <i class="fas fa-calendar"></i> Child's Age
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="name"
-                                        name="c_age"
-                                        class="form-control"
-                                        placeholder="Age" />
-                                </div>
-
-                                <div class="form-group" style="width: 100%">
-                                    <label class="form-label">
-                                        <i class="fas fa-layer-group"></i> Choose Board
-                                    </label>
+                                    <label class="form-label">Choose Board</label>
                                     <select class="form-control board-dependent-select">
                                         <option value="">All Boards</option>
                                         @foreach ($boards as $board)
@@ -515,11 +475,9 @@
                                     </select>
                                 </div>
 
-                                <div class="form-group" style="width: 100%">
-                                    <label class="form-label">
-                                        <i class="fas fa-table"></i> Choose Class
-                                    </label>
-                                    <select name="class_id" class="form-control class-dependent-select">
+                                <div class="form-group">
+                                    <label class="form-label">Choose Class</label>
+                                    <select name="class_id" class="form-control class-dependent-select" required>
                                         <option value="">Choose Class</option>
                                         @foreach ($classes as $class)
                                         <option value="{{ $class->id }}" data-board-id="{{ $class->board_id ?? 'none' }}">
@@ -528,51 +486,33 @@
                                         @endforeach
                                     </select>
                                 </div>
-                            </div>
 
-                            <div
-                                class="d-flex"
-                                style="
-                      display: flex;
-                      justify-content: space-between;
-                      align-items: center;
-                      gap: 5px;
-                    ">
                                 <div class="form-group">
-                                    <label class="form-label" for="name">
-                                        <i class="fas fa-envelope"></i> Email
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="name"
-                                        name="email"
-                                        class="form-control"
-                                        placeholder="Email" />
+                                    <label class="form-label">Child's Age</label>
+                                    <input type="number" name="c_age" class="form-control" placeholder="Enter Age" required />
                                 </div>
 
                                 <div class="form-group">
-                                    <label class="form-label" for="name">
-                                        <i class="fas fa-phone"></i> Mobile
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="name"
-                                        name="mobile"
-                                        class="form-control"
-                                        placeholder="Mobile" />
+                                    <label class="form-label">Mobile</label>
+                                    <input type="tel" name="mobile" class="form-control" placeholder="Enter Mobile Number" required />
+                                </div>
+
+                                <div class="form-group full-span">
+                                    <label class="form-label">Email</label>
+                                    <input type="email" name="email" class="form-control" placeholder="Enter Email Address" required />
+                                </div>
+
+                                <div class="form-group full-span">
+                                    <label class="form-label">Address</label>
+                                    <textarea name="address" class="form-control" rows="3" placeholder="Enter Full Address" required></textarea>
+                                </div>
+
+                                <div class="full-span mt-2">
+                                    <button type="submit" class="btn-submit" style="width: 100%;">
+                                        Send Request
+                                    </button>
                                 </div>
                             </div>
-
-                            <div class="form-group">
-                                <label class="form-label" for="name">
-                                    <i class="fas fa-location-arrow"></i> Address
-                                </label>
-                                <textarea name="address" id="address" class="form-control"></textarea>
-                            </div>
-
-                            <button type="submit" class="btn-submit">
-                                <i class="fas fa-paper-plane"></i> Send Request
-                            </button>
                         </form>
                         @endauth
                     </div>
@@ -645,9 +585,9 @@
             document.getElementById("resultPopup").classList.add("active");
         });
 
-    // Close popup if clicked outside
+    // Close popup if clicked outside or on close button
     document.addEventListener("click", function(e) {
-        if (e.target.classList.contains("result-popup")) {
+        if (e.target.classList.contains("result-popup") || e.target.id === "closeWaiverModal") {
             document.getElementById("resultPopup").classList.remove("active");
         }
     });
