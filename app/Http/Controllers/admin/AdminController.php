@@ -1838,12 +1838,70 @@ class AdminController extends Controller
         return redirect()->back()->with('success', 'Video deleted successfully!');
     }
 
-    public function adminVideoFeedbacksView()
+    public function adminVideoFeedbacksView(Request $request)
     {
+        $boards = Board::orderBy('name')->get();
+        $classes = Classes::with('board')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('classes.*')
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
 
-        $videoFeedbacks = Feedback::with('video.class', 'video.subject', 'video.chapter', 'student')->orderBy('id', 'desc')->paginate(8);
+        $boardId = $request->input('board_id');
+        $classId = $request->input('class');
+        $subjectId = $request->input('subject');
+        $chapterId = $request->input('chapter');
+        $search = trim((string) $request->input('search', ''));
 
-        return view('admin.admin-video-feedbacks', compact('videoFeedbacks'));
+        $query = Feedback::with('video.class.board', 'video.subject', 'video.chapter', 'student')
+            ->leftJoin('videos', 'feedback.video_id', '=', 'videos.id')
+            ->leftJoin('classes', 'videos.class_id', '=', 'classes.id')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->leftJoin('students', 'feedback.student_id', '=', 'students.id')
+            ->select('feedback.*');
+
+        if ($boardId !== null && $boardId !== '') {
+            if ($boardId === 'none') {
+                $query->whereNull('classes.board_id');
+            } else {
+                $query->where('classes.board_id', $boardId);
+            }
+        }
+
+        if ($classId) {
+            $query->where('videos.class_id', $classId);
+        }
+        if ($subjectId) {
+            $query->where('videos.subject_id', $subjectId);
+        }
+        if ($chapterId) {
+            $query->where('videos.chapter_id', $chapterId);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('videos.video_title', 'like', "%{$search}%")
+                  ->orWhere('students.student_name', 'like', "%{$search}%")
+                  ->orWhere('students.student_id', 'like', "%{$search}%")
+                  ->orWhere('students.email', 'like', "%{$search}%")
+                  ->orWhere('feedback.feedback', 'like', "%{$search}%");
+            });
+        }
+
+        $videoFeedbacks = $query
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->orderBy('feedback.id', 'desc')
+            ->paginate(8);
+        $videoFeedbacks->appends($request->all());
+
+        $subjects = $classId ? Subject::where('class_id', $classId)->get() : collect();
+        $chapters = $subjectId ? Chapter::where('subject_id', $subjectId)->get() : collect();
+
+        return view('admin.admin-video-feedbacks', compact('boards', 'classes', 'subjects', 'chapters', 'videoFeedbacks', 'boardId', 'classId', 'subjectId', 'chapterId'));
     }
 
     public function editVideoFeedback(Request $request, $id)

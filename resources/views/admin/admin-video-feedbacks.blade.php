@@ -4,75 +4,104 @@
 
 @section('content')
 
-<style>
-  .fab {
-    position: fixed;
-    right: 34px;
-    bottom: 54px;
-    width: 56px;
-    height: 56px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 9999px;
-    background: #0d6efd;
-    /* change color as you like */
-    color: #fff !important;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15),
-      0 6px 10px rgba(0, 0, 0, 0.08);
-    text-decoration: none;
-    z-index: 1050;
-    /* sits above most UI */
-    transition: transform 0.15s ease, box-shadow 0.15s ease,
-      filter 0.15s ease;
-  }
-
-  .fab:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18),
-      0 8px 14px rgba(0, 0, 0, 0.1);
-    filter: brightness(1.05);
-  }
-
-  .fab:focus-visible {
-    outline: 3px solid rgba(13, 110, 253, 0.45);
-    outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .fab {
-      transition: none;
-    }
-  }
-</style>
-
 <div class="row">
   <div class="col-lg-12 mb-4 order-0">
     <div class="card">
       <div class="d-flex align-items-end row">
-        <div class="col-sm-7">
-          <div class="card-body">
+        <div class="col-sm-12">
+          <div class="card-body pb-2">
             <h5 class="card-title text-primary">
               List of Video Feedbacks !
             </h5>
-            <p class="mb-4">
-              You can <strong>add/ edit/ delete</strong> video
-              feedback
+            <p class="mb-2">
+              You can <strong>view/ edit/ delete</strong> video feedback
             </p>
           </div>
         </div>
-        <div class="col-sm-5 text-center text-sm-left">
-          <div class="card-body pb-0 px-0 px-md-4">
-            <img
-              src="{{ asset('./admin/assets/img/illustrations/man-with-laptop-light.png') }}"
-              height="140"
-              alt="View Badge User" />
-          </div>
+
+        <!-- Filters -->
+        <div class="col-lg-12 px-4 mb-3">
+          <form action="{{ route('admin.admin-video-feedbacks') }}" method="GET">
+            <div class="row g-2 align-items-end">
+              <div class="col-md-2 col-sm-6">
+                <label for="filter_board_id" class="form-label small mb-1 fw-bold">Board</label>
+                <select name="board_id" id="filter_board_id" class="form-select form-select-sm board-filter-select" data-target-class="#classSelect">
+                  <option value="">All Boards</option>
+                  @foreach ($boards as $board)
+                  <option value="{{ $board->id }}" {{ request('board_id') == $board->id ? 'selected' : '' }}>
+                    {{ $board->name }}
+                  </option>
+                  @endforeach
+                  <option value="none" {{ request('board_id') === 'none' ? 'selected' : '' }}>No Board</option>
+                </select>
+              </div>
+
+              <div class="col-md-2 col-sm-6">
+                <label for="classSelect" class="form-label small mb-1 fw-bold">Class</label>
+                <select name="class" id="classSelect" class="form-select form-select-sm">
+                  <option value="">All Classes</option>
+                  @foreach ($classes as $class)
+                    <option
+                      value="{{ $class->id }}"
+                      data-board-id="{{ $class->board_id ?? 'none' }}"
+                      {{ request('class') == $class->id ? 'selected' : '' }}>
+                      {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
+                    </option>
+                  @endforeach
+                </select>
+              </div>
+
+              <div class="col-md-2 col-sm-6">
+                <label for="subjectSelect" class="form-label small mb-1 fw-bold">Subject</label>
+                <select name="subject" id="subjectSelect" class="form-select form-select-sm">
+                  <option value="">All Subjects</option>
+                  @foreach ($subjects as $subject)
+                    <option value="{{ $subject->id }}" {{ request('subject') == $subject->id ? 'selected' : '' }}>
+                      {{ $subject->name }}
+                    </option>
+                  @endforeach
+                </select>
+              </div>
+
+              <div class="col-md-2 col-sm-6">
+                <label for="chapterSelect" class="form-label small mb-1 fw-bold">Chapter</label>
+                <select name="chapter" id="chapterSelect" class="form-select form-select-sm">
+                  <option value="">All Chapters</option>
+                  @foreach ($chapters as $chapter)
+                    <option value="{{ $chapter->id }}" {{ request('chapter') == $chapter->id ? 'selected' : '' }}>
+                      {{ $chapter->name }}
+                    </option>
+                  @endforeach
+                </select>
+              </div>
+
+              <div class="col-md-2 col-sm-6">
+                <label for="filter_search" class="form-label small mb-1 fw-bold">Search</label>
+                <input
+                  type="text"
+                  name="search"
+                  id="filter_search"
+                  class="form-control form-control-sm"
+                  placeholder="Video, student, feedback..."
+                  value="{{ request('search') }}">
+              </div>
+
+              <div class="col-md-2 col-sm-12 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-primary w-100">
+                  <i class="bx bx-search me-1"></i> Filter
+                </button>
+                <a href="{{ route('admin.admin-video-feedbacks') }}" class="btn btn-sm btn-outline-secondary w-100">
+                  <i class="bx bx-reset me-1"></i> Reset
+                </a>
+              </div>
+            </div>
+          </form>
         </div>
+
         <div class="col-lg-12">
           <div class="table-responsive text-nowrap">
-            <table class="table table-hover table-bordered">
-              <thead>
+            <table class="table table-hover table-bordered align-middle mb-0">
+              <thead class="table-light">
                 <tr>
                   <th>SL</th>
                   <th>Video Details</th>
@@ -83,15 +112,18 @@
                 </tr>
               </thead>
               <tbody class="table-border-bottom-0">
-                @foreach ($videoFeedbacks as $key => $feedback)
+                @forelse ($videoFeedbacks as $key => $feedback)
                 <tr>
-                  <td><strong>{{$loop->iteration}}</strong></td>
+                  <td><strong>{{ ($videoFeedbacks->currentPage() - 1) * $videoFeedbacks->perPage() + $loop->iteration }}</strong></td>
 
                   <td>
+                    @if($feedback->video && $feedback->video->class && $feedback->video->class->board)
+                      <span class="badge bg-label-info mb-1">{{ $feedback->video->class->board->name }}</span>
+                    @endif
                     <p class="m-0 p-0">{{ $feedback->video->class->name ?? '-' }}</p>
                     <p class="m-0 p-0">{{ $feedback->video->subject->name ?? '-' }}</p>
                     <p class="m-0 p-0">{{ $feedback->video->chapter->name ?? '-' }}</p>
-                    <p class="m-0 p-0">{{ $feedback->video->video_title ?? '-' }}</p>
+                    <p class="m-0 p-0 fw-semibold">{{ $feedback->video->video_title ?? '-' }}</p>
                   </td>
 
                   <td>
@@ -120,7 +152,11 @@
                       data-bs-target="#backDropModalDelete{{ $feedback->id }}">Delete</button>
                   </td>
                 </tr>
-                @endforeach
+                @empty
+                <tr>
+                  <td colspan="6" class="text-center py-4 text-muted">No video feedbacks found.</td>
+                </tr>
+                @endforelse
 
               </tbody>
 
@@ -449,15 +485,83 @@
 </div>
 @endforeach
 
-<!-- Add Button -->
-<!-- <a
-  type="button"
-  data-bs-toggle="modal"
-  data-bs-target="#backDropModalAddClass"
-  class="fab"
-  aria-label="Add new item"
-  title="Add">
-  Add
-</a> -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const subjectRoute = "{{ route('admin.get-subjects', ':classId') }}";
+  const chapterRoute = "{{ route('admin.get-chapters', ':subjectId') }}";
+
+  function filterClassesByBoard(boardSelect) {
+    const targetSelector = boardSelect.getAttribute('data-target-class');
+    const classSelect = document.querySelector(targetSelector);
+    if (!classSelect) return;
+
+    const selectedBoard = boardSelect.value;
+    const options = Array.from(classSelect.querySelectorAll('option[data-board-id]'));
+
+    options.forEach(function (opt) {
+      const optBoard = opt.getAttribute('data-board-id');
+      const match = !selectedBoard || optBoard === selectedBoard;
+      opt.hidden = !match;
+      opt.disabled = !match;
+    });
+
+    const currentSelected = classSelect.options[classSelect.selectedIndex];
+    if (currentSelected && currentSelected.hasAttribute('data-board-id') && currentSelected.disabled) {
+      classSelect.value = '';
+      classSelect.dispatchEvent(new Event('change'));
+    }
+  }
+
+  document.querySelectorAll('.board-filter-select').forEach(function (boardSelect) {
+    filterClassesByBoard(boardSelect);
+    boardSelect.addEventListener('change', function () {
+      filterClassesByBoard(this);
+    });
+  });
+
+  const classSelect = document.getElementById('classSelect');
+  const subjectSelect = document.getElementById('subjectSelect');
+  const chapterSelect = document.getElementById('chapterSelect');
+
+  if (classSelect && subjectSelect && chapterSelect) {
+    classSelect.addEventListener('change', function () {
+      const classId = this.value;
+      subjectSelect.innerHTML = '<option value="">All Subjects</option>';
+      chapterSelect.innerHTML = '<option value="">All Chapters</option>';
+
+      if (classId) {
+        fetch(subjectRoute.replace(':classId', classId))
+          .then(res => res.json())
+          .then(data => {
+            data.forEach(function (subject) {
+              const opt = document.createElement('option');
+              opt.value = subject.id;
+              opt.textContent = subject.name;
+              subjectSelect.appendChild(opt);
+            });
+          });
+      }
+    });
+
+    subjectSelect.addEventListener('change', function () {
+      const subjectId = this.value;
+      chapterSelect.innerHTML = '<option value="">All Chapters</option>';
+
+      if (subjectId) {
+        fetch(chapterRoute.replace(':subjectId', subjectId))
+          .then(res => res.json())
+          .then(data => {
+            data.forEach(function (chapter) {
+              const opt = document.createElement('option');
+              opt.value = chapter.id;
+              opt.textContent = chapter.name;
+              chapterSelect.appendChild(opt);
+            });
+          });
+      }
+    });
+  }
+});
+</script>
 
 @endsection
