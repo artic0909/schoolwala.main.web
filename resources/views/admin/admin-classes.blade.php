@@ -4,48 +4,6 @@
 
 @section('content')
 
-<style>
-  .fab {
-    position: fixed;
-    right: 34px;
-    bottom: 54px;
-    width: 56px;
-    height: 56px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 9999px;
-    background: #0d6efd;
-    /* change color as you like */
-    color: #fff !important;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15),
-      0 6px 10px rgba(0, 0, 0, 0.08);
-    text-decoration: none;
-    z-index: 1050;
-    /* sits above most UI */
-    transition: transform 0.15s ease, box-shadow 0.15s ease,
-      filter 0.15s ease;
-  }
-
-  .fab:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18),
-      0 8px 14px rgba(0, 0, 0, 0.1);
-    filter: brightness(1.05);
-  }
-
-  .fab:focus-visible {
-    outline: 3px solid rgba(13, 110, 253, 0.45);
-    outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .fab {
-      transition: none;
-    }
-  }
-</style>
-
 <div class="row">
   <div class="col-lg-12 mb-4 order-0">
     <div class="card">
@@ -60,12 +18,17 @@
             </p>
           </div>
         </div>
-        <div class="col-sm-5 text-center text-sm-left">
-          <div class="card-body pb-0 px-0 px-md-4">
-            <img
-              src="{{ asset('./admin/assets/img/illustrations/man-with-laptop-light.png') }}"
-              height="140"
-              alt="View Badge User" />
+        <div class="col-sm-5 text-center text-sm-end">
+          <div class="card-body d-flex justify-content-sm-end justify-content-center align-items-center">
+            <button
+              type="button"
+              class="btn btn-primary"
+              data-bs-toggle="collapse"
+              data-bs-target="#addClassToggleForm"
+              aria-expanded="false"
+              aria-controls="addClassToggleForm">
+              <i class="bx bx-plus me-1"></i> Add Class
+            </button>
           </div>
         </div>
 
@@ -107,6 +70,64 @@
               </div>
             </div>
           </form>
+        </div>
+
+        <!-- Toggle Add Class Form -->
+        <div class="col-lg-12 px-4">
+          <div class="collapse mb-3" id="addClassToggleForm">
+            <div class="card border shadow-none bg-light">
+              <div class="card-body">
+                <h6 class="card-title text-primary mb-3">
+                  <i class="bx bx-plus-circle me-1"></i> Add New Class
+                </h6>
+                <form action="{{ route('admin.admin-classes.store') }}" method="POST">
+                  @csrf
+                  <div class="row g-3">
+                    <div class="col-md-4">
+                      <label for="boardAdd" class="form-label small mb-1 fw-bold">Choose Board</label>
+                      <select name="board_id" id="boardAdd" class="form-select form-select-sm">
+                        <option value="">-- Select Board --</option>
+                        @foreach ($boards as $board)
+                        <option value="{{ $board->id }}" {{ request('board_id') == $board->id ? 'selected' : '' }}>
+                          {{ $board->name }}
+                        </option>
+                        @endforeach
+                      </select>
+                    </div>
+
+                    <div class="col-md-4">
+                      <label for="nameBackdrop" class="form-label small mb-1 fw-bold">Class Name <span class="text-danger">*</span></label>
+                      <input
+                        type="text"
+                        id="nameBackdrop"
+                        class="form-control form-control-sm"
+                        value="Class "
+                        name="name"
+                        required />
+                    </div>
+
+                    <div class="col-md-4">
+                      <label for="descriptionAdd" class="form-label small mb-1 fw-bold">Class Description <span class="text-danger">*</span></label>
+                      <textarea class="form-control form-control-sm" name="description" id="descriptionAdd" rows="2" required></textarea>
+                    </div>
+
+                    <div class="col-12 d-flex justify-content-end gap-2">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#addClassToggleForm">
+                        Close
+                      </button>
+                      <button type="submit" class="btn btn-sm btn-primary">
+                        <i class="bx bx-save me-1"></i> Save Class
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="col-lg-12">
@@ -215,70 +236,6 @@
   </div>
 </div>
 @endforeach
-
-<!-- Add Class Modal -->
-<div
-  class="modal fade"
-  id="backDropModalAddClass"
-  data-bs-backdrop="static"
-  tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered">
-    <form class="modal-content" action="{{ route('admin.admin-classes.store') }}" method="POST">
-      @csrf
-      <div class="modal-header">
-        <h5 class="modal-title" id="backDropModalTitle">
-          Add Class
-        </h5>
-        <button
-          type="button"
-          class="btn-close"
-          data-bs-dismiss="modal"
-          aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <div class="row">
-          <div class="col mb-3">
-            <label for="boardAdd" class="form-label">Choose Board</label>
-            <select name="board_id" id="boardAdd" class="form-select">
-              <option value="">-- Select Board --</option>
-              @foreach ($boards as $board)
-              <option value="{{ $board->id }}">{{ $board->name }}</option>
-              @endforeach
-            </select>
-          </div>
-        </div>
-
-        <div class="row">
-          <div class="col mb-3">
-            <label for="nameBackdrop" class="form-label">Class Name</label>
-            <input
-              type="text"
-              id="nameBackdrop"
-              class="form-control"
-              value="Class " name="name" />
-          </div>
-        </div>
-
-        <div class="row g-2">
-          <div class="col mb-3">
-            <label for="nameBackdrop" class="form-label">Class Description</label>
-            <textarea class="form-control" name="description" id="description" rows="5">
-                        </textarea>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button
-          type="button"
-          class="btn btn-outline-secondary"
-          data-bs-dismiss="modal">
-          Close
-        </button>
-        <button type="submit" class="btn btn-primary">Save</button>
-      </div>
-    </form>
-  </div>
-</div>
 
 <!-- Edit Class Modal -->
 @foreach ($classes as $class)
@@ -390,16 +347,5 @@
   </div>
 </div>
 @endforeach
-
-<!-- Add Button -->
-<a
-  type="button"
-  data-bs-toggle="modal"
-  data-bs-target="#backDropModalAddClass"
-  class="fab"
-  aria-label="Add new item"
-  title="Add">
-  Add
-</a>
 
 @endsection
