@@ -1275,20 +1275,53 @@ class AdminController extends Controller
 
     public function adminSubjectsView(Request $request)
     {
-        $classes = Classes::all();
+        $boards = Board::orderBy('name')->get();
+        $classes = Classes::with('board')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('classes.*')
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
 
+        $boardId = $request->input('board_id');
         $classId = $request->input('class');
+        $search = trim((string) $request->input('search', ''));
 
-        $query = Subject::with('class');
+        $query = Subject::with('class.board')
+            ->leftJoin('classes', 'subjects.class_id', '=', 'classes.id')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('subjects.*');
 
-        if ($classId) {
-            $query->where('class_id', $classId);
+        if ($boardId !== null && $boardId !== '') {
+            if ($boardId === 'none') {
+                $query->whereNull('classes.board_id');
+            } else {
+                $query->where('classes.board_id', $boardId);
+            }
         }
 
-        $subjects = $query->orderBy('id', 'desc')->paginate(10);
+        if ($classId) {
+            $query->where('subjects.class_id', $classId);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('subjects.name', 'like', "%{$search}%")
+                  ->orWhere('classes.name', 'like', "%{$search}%")
+                  ->orWhere('boards.name', 'like', "%{$search}%");
+            });
+        }
+
+        $subjects = $query
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->orderBy('subjects.id', 'desc')
+            ->paginate(10);
         $subjects->appends($request->all());
 
-        return view('admin.admin-subjects', compact('classes', 'subjects', 'classId'));
+        return view('admin.admin-subjects', compact('boards', 'classes', 'subjects', 'classId', 'boardId'));
     }
 
     public function addSubject(Request $request)
