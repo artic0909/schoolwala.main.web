@@ -1166,11 +1166,52 @@ class AdminController extends Controller
 
 
 
-    public function adminClassFaqsView()
+    public function adminClassFaqsView(Request $request)
     {
-        $classes = Classes::all();
-        $classFaqs = ClassFAQ::with('class')->get();
-        return view('admin.admin-class-faqs', compact('classes', 'classFaqs'));
+        $boards = Board::orderBy('name')->get();
+        $classes = Classes::with('board')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('classes.*')
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
+
+        $query = ClassFAQ::with('class.board')
+            ->leftJoin('classes', 'class_f_a_q_s.class_id', '=', 'classes.id')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('class_f_a_q_s.*');
+
+        if ($request->filled('board_id')) {
+            if ($request->board_id === 'none') {
+                $query->whereNull('classes.board_id');
+            } else {
+                $query->where('classes.board_id', $request->board_id);
+            }
+        }
+
+        if ($request->filled('class_id')) {
+            $query->where('class_f_a_q_s.class_id', $request->class_id);
+        }
+
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $query->where(function ($q) use ($search) {
+                $q->where('class_f_a_q_s.question', 'like', "%{$search}%")
+                  ->orWhere('class_f_a_q_s.answer', 'like', "%{$search}%")
+                  ->orWhere('classes.name', 'like', "%{$search}%")
+                  ->orWhere('boards.name', 'like', "%{$search}%");
+            });
+        }
+
+        $classFaqs = $query
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->orderBy('class_f_a_q_s.id', 'asc')
+            ->get();
+
+        return view('admin.admin-class-faqs', compact('boards', 'classes', 'classFaqs'));
     }
 
     public function addClassFaq(Request $request)

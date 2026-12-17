@@ -68,24 +68,88 @@
               alt="View Badge User" />
           </div>
         </div>
+
+        <!-- Filters -->
+        <div class="col-lg-12 px-4 mb-3">
+          <form action="{{ route('admin.admin-class-faqs') }}" method="GET">
+            <div class="row g-2 align-items-end">
+              <div class="col-md-3 col-sm-6">
+                <label for="filter_board_id" class="form-label small mb-1 fw-bold">Board</label>
+                <select name="board_id" id="filter_board_id" class="form-select form-select-sm board-filter-select" data-target-class="#filter_class_id">
+                  <option value="">All Boards</option>
+                  @foreach ($boards as $board)
+                  <option value="{{ $board->id }}" {{ request('board_id') == $board->id ? 'selected' : '' }}>
+                    {{ $board->name }}
+                  </option>
+                  @endforeach
+                  <option value="none" {{ request('board_id') === 'none' ? 'selected' : '' }}>No Board</option>
+                </select>
+              </div>
+
+              <div class="col-md-3 col-sm-6">
+                <label for="filter_class_id" class="form-label small mb-1 fw-bold">Class</label>
+                <select name="class_id" id="filter_class_id" class="form-select form-select-sm">
+                  <option value="">All Classes</option>
+                  @foreach ($classes as $class)
+                  <option
+                    value="{{ $class->id }}"
+                    data-board-id="{{ $class->board_id ?? 'none' }}"
+                    {{ request('class_id') == $class->id ? 'selected' : '' }}>
+                    {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
+                  </option>
+                  @endforeach
+                </select>
+              </div>
+
+              <div class="col-md-3 col-sm-6">
+                <label for="filter_search" class="form-label small mb-1 fw-bold">Search</label>
+                <input
+                  type="text"
+                  name="search"
+                  id="filter_search"
+                  class="form-control form-control-sm"
+                  placeholder="Search question or answer..."
+                  value="{{ request('search') }}">
+              </div>
+
+              <div class="col-md-3 col-sm-12 d-flex gap-2">
+                <button class="btn btn-sm btn-primary w-100" type="submit">
+                  <i class="bx bx-search me-1"></i> Filter
+                </button>
+                <a href="{{ route('admin.admin-class-faqs') }}" class="btn btn-sm btn-outline-secondary w-100">
+                  <i class="bx bx-reset me-1"></i> Reset
+                </a>
+              </div>
+            </div>
+          </form>
+        </div>
+
         <div class="col-lg-12">
           <div class="table-responsive text-nowrap">
-            <table class="table table-hover table-bordered">
-              <thead>
+            <table class="table table-hover table-bordered align-middle mb-0">
+              <thead class="table-light">
                 <tr>
                   <th>SL</th>
+                  <th>Board</th>
                   <th>Class Names</th>
                   <th>Questions/ Answers</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody class="table-border-bottom-0">
-                @foreach ($classFaqs as $classFaq)
+                @forelse ($classFaqs as $classFaq)
                 <tr>
                   <td>
                     <strong>{{$loop->iteration}}</strong>
                   </td>
-                  <td>{{$classFaq->class->name}}</td>
+                  <td>
+                    @if($classFaq->class && $classFaq->class->board)
+                      <span class="badge bg-label-info">{{ $classFaq->class->board->name }}</span>
+                    @else
+                      <span class="text-muted">-</span>
+                    @endif
+                  </td>
+                  <td>{{$classFaq->class->name ?? '-'}}</td>
                   <td>
                     <button
                       class="btn btn-primary"
@@ -122,7 +186,11 @@
                     </button>
                   </td>
                 </tr>
-                @endforeach
+                @empty
+                <tr>
+                  <td colspan="5" class="text-center py-4 text-muted">No FAQs found.</td>
+                </tr>
+                @endforelse
               </tbody>
             </table>
           </div>
@@ -236,10 +304,26 @@
       <div class="modal-body">
         <div class="row">
           <div class="col mb-3">
-            <label for="nameBackdrop" class="form-label">Choose Class</label>
-            <select name="class_id" id="class_id" class="form-select">
+            <label for="add_board_id" class="form-label">Choose Board</label>
+            <select id="add_board_id" class="form-select board-dependent-select" data-target-class="#add_class_id">
+              <option value="">-- All / Select Board --</option>
+              @foreach ($boards as $board)
+              <option value="{{ $board->id }}">{{ $board->name }}</option>
+              @endforeach
+              <option value="none">No Board</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col mb-3">
+            <label for="add_class_id" class="form-label">Choose Class <span class="text-danger">*</span></label>
+            <select name="class_id" id="add_class_id" class="form-select" required>
+              <option value="">-- Select Class --</option>
               @foreach ($classes as $class)
-              <option value="{{ $class->id }}">{{ $class->name }}</option>
+              <option value="{{ $class->id }}" data-board-id="{{ $class->board_id ?? 'none' }}">
+                {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
+              </option>
               @endforeach
             </select>
           </div>
@@ -248,16 +332,14 @@
         <div class="row">
           <div class="col mb-3">
             <label for="nameBackdrop" class="form-label">Question</label>
-            <textarea class="form-control" name="question" id="question" rows="5">
-                        </textarea>
+            <textarea class="form-control" name="question" id="question" rows="5"></textarea>
           </div>
         </div>
 
         <div class="row g-2">
           <div class="col mb-3">
             <label for="nameBackdrop" class="form-label">Answer</label>
-            <textarea class="form-control" name="answer" id="answer" rows="5">
-                        </textarea>
+            <textarea class="form-control" name="answer" id="answer" rows="5"></textarea>
           </div>
         </div>
       </div>
@@ -296,13 +378,34 @@
           aria-label="Close"></button>
       </div>
       <div class="modal-body">
+        @php
+          $selectedBoardId = $classFaq->class ? ($classFaq->class->board_id ?? 'none') : '';
+        @endphp
         <div class="row">
           <div class="col mb-3">
-            <label for="nameBackdrop" class="form-label">Choose Class</label>
-            <select name="class_id" id="class_id" class="form-select">
-              <option value="{{ $classFaq->class_id }}" selected disabled>{{ $classFaq->class->name }}</option>
+            <label for="edit_board_id_{{ $classFaq->id }}" class="form-label">Choose Board</label>
+            <select id="edit_board_id_{{ $classFaq->id }}" class="form-select board-dependent-select" data-target-class="#edit_class_id_{{ $classFaq->id }}">
+              <option value="">-- All / Select Board --</option>
+              @foreach ($boards as $board)
+              <option value="{{ $board->id }}" {{ $selectedBoardId == $board->id ? 'selected' : '' }}>{{ $board->name }}</option>
+              @endforeach
+              <option value="none" {{ $selectedBoardId === 'none' ? 'selected' : '' }}>No Board</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col mb-3">
+            <label for="edit_class_id_{{ $classFaq->id }}" class="form-label">Choose Class <span class="text-danger">*</span></label>
+            <select name="class_id" id="edit_class_id_{{ $classFaq->id }}" class="form-select" required>
+              <option value="">-- Select Class --</option>
               @foreach ($classes as $class)
-              <option value="{{ $class->id }}">{{ $class->name }}</option>
+              <option
+                value="{{ $class->id }}"
+                data-board-id="{{ $class->board_id ?? 'none' }}"
+                {{ $classFaq->class_id == $class->id ? 'selected' : '' }}>
+                {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
+              </option>
               @endforeach
             </select>
           </div>
@@ -311,16 +414,14 @@
         <div class="row">
           <div class="col mb-3">
             <label for="nameBackdrop" class="form-label">Question</label>
-            <textarea class="form-control" name="question" id="question" rows="5">
-            {{ $classFaq->question }}</textarea>
+            <textarea class="form-control" name="question" id="question" rows="5">{{ $classFaq->question }}</textarea>
           </div>
         </div>
 
         <div class="row g-2">
           <div class="col mb-3">
             <label for="nameBackdrop" class="form-label">Answer</label>
-            <textarea class="form-control" name="answer" id="answer" rows="5">
-            {{ $classFaq->answer }}</textarea>
+            <textarea class="form-control" name="answer" id="answer" rows="5">{{ $classFaq->answer }}</textarea>
           </div>
         </div>
       </div>
@@ -390,5 +491,37 @@
   title="Add">
   Add
 </a>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  function filterClassesByBoard(boardSelect) {
+    const targetSelector = boardSelect.getAttribute('data-target-class');
+    const classSelect = document.querySelector(targetSelector);
+    if (!classSelect) return;
+
+    const selectedBoard = boardSelect.value;
+    const options = Array.from(classSelect.querySelectorAll('option[data-board-id]'));
+
+    options.forEach(function (opt) {
+      const optBoard = opt.getAttribute('data-board-id');
+      const match = !selectedBoard || optBoard === selectedBoard;
+      opt.hidden = !match;
+      opt.disabled = !match;
+    });
+
+    const currentSelected = classSelect.options[classSelect.selectedIndex];
+    if (currentSelected && currentSelected.hasAttribute('data-board-id') && currentSelected.disabled) {
+      classSelect.value = '';
+    }
+  }
+
+  document.querySelectorAll('.board-filter-select, .board-dependent-select').forEach(function (boardSelect) {
+    filterClassesByBoard(boardSelect);
+    boardSelect.addEventListener('change', function () {
+      filterClassesByBoard(this);
+    });
+  });
+});
+</script>
 
 @endsection
