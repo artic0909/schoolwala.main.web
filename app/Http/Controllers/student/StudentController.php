@@ -11,6 +11,7 @@ use App\Mail\SubscriptionMailFromStudent;
 use App\Mail\SubscriptionActivateInactiveMail;
 use App\Mail\WaiverReceived;
 use App\Models\AboutUs;
+use App\Models\Board;
 use App\Models\Chapter;
 use App\Models\Classes;
 use App\Models\ClassFAQ;
@@ -214,10 +215,16 @@ class StudentController extends Controller
 
     public function registerView()
     {
+        $boards = Board::orderBy('name')->get();
+        $classes = Classes::with('board')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('classes.*')
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
 
-        $classes = Classes::all();
-
-        return view('student-register', compact('classes'));
+        return view('student-register', compact('boards', 'classes'));
     }
 
     public function register(Request $request)
@@ -326,7 +333,7 @@ class StudentController extends Controller
 
         $student = auth()->guard('student')->user();
 
-        $class = Classes::with(['subjects.chapters'])
+        $class = Classes::with(['board', 'subjects.chapters'])
             ->where('id', $student->class_id)
             ->firstOrFail();
 
@@ -348,7 +355,7 @@ class StudentController extends Controller
 
         $student = auth()->guard('student')->user();
 
-        $class = Classes::with(['subjects.chapters'])
+        $class = Classes::with(['board', 'subjects.chapters'])
             ->where('id', $student->class_id)
             ->firstOrFail();
 
@@ -468,7 +475,17 @@ class StudentController extends Controller
     {
         // Fetch class, story, and faculty data (common for both)
         $classIds = Chapter::select('class_id')->distinct()->pluck('class_id');
-        $classes = Classes::whereIn('id', $classIds)->get();
+        $classes = Classes::with('board')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('classes.*')
+            ->whereIn('classes.id', $classIds)
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
+        $boards = Board::whereIn('id', $classes->pluck('board_id')->filter()->unique())
+            ->orderBy('name')
+            ->get();
         $stories = Story::with('storyTag')->get();
         $faculties = Faculty::all();
 
@@ -482,18 +499,25 @@ class StudentController extends Controller
             );
 
             // Logged-in student view (includes profile)
-            return view('home', compact('profile', 'classes', 'stories', 'faculties'));
+            return view('home', compact('profile', 'boards', 'classes', 'stories', 'faculties'));
         }
 
         // Guest view (no profile)
-        return view('home', compact('classes', 'stories', 'faculties'));
+        return view('home', compact('boards', 'classes', 'stories', 'faculties'));
     }
 
 
     // Contact Us Page ===============================================================================================================================>
     public function contactUsView()
     {
-        $classes = Classes::all();
+        $boards = Board::orderBy('name')->get();
+        $classes = Classes::with('board')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('classes.*')
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
 
         $faqs = FAQ::all();
 
@@ -507,9 +531,9 @@ class StudentController extends Controller
                 ['no_practise_test' => 0, 'total_practise_test_score' => 0]
             );
 
-            return view('contact-us', compact('profile', 'classes', 'faqs', 'abouts'));
+            return view('contact-us', compact('profile', 'boards', 'classes', 'faqs', 'abouts'));
         } else {
-            return view('contact-us', compact('classes', 'faqs', 'abouts'));
+            return view('contact-us', compact('boards', 'classes', 'faqs', 'abouts'));
         }
     }
 
@@ -646,7 +670,17 @@ class StudentController extends Controller
     public function schoolTuitionView()
     {
         $classIds = Chapter::select('class_id')->distinct()->pluck('class_id');
-        $classes = Classes::whereIn('id', $classIds)->get();
+        $classes = Classes::with('board')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('classes.*')
+            ->whereIn('classes.id', $classIds)
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
+        $boards = Board::whereIn('id', $classes->pluck('board_id')->filter()->unique())
+            ->orderBy('name')
+            ->get();
 
         if (auth()->guard('student')->check()) {
             $studentId = auth()->guard('student')->user()->id;
@@ -657,11 +691,11 @@ class StudentController extends Controller
             );
 
             // Authenticated student view
-            return view('school-tuition', compact('classes', 'profile'));
+            return view('school-tuition', compact('boards', 'classes', 'profile'));
         }
 
         // Guest view (no profile)
-        return view('school-tuition', compact('classes'));
+        return view('school-tuition', compact('boards', 'classes'));
     }
 
 
@@ -669,6 +703,7 @@ class StudentController extends Controller
     public function getClassCurriculum($classId)
     {
         $class = Classes::with([
+            'board',
             'subjects.chapters' => function ($q) use ($classId) {
                 $q->where('class_id', $classId);
             },
@@ -686,7 +721,7 @@ class StudentController extends Controller
         // Use 'student' guard
         $student = auth()->guard('student')->user();
 
-        $class = Classes::with(['subjects.chapters'])
+        $class = Classes::with(['board', 'subjects.chapters'])
             ->where('id', $student->class_id)
             ->firstOrFail();
 
@@ -703,7 +738,7 @@ class StudentController extends Controller
 
     public function myClassContent($classId, $subjectId)
     {
-        $class = Classes::with(['subjects.chapters.videos'])
+        $class = Classes::with(['board', 'subjects.chapters.videos'])
             ->where('id', $classId)
             ->firstOrFail();
 
@@ -765,14 +800,25 @@ class StudentController extends Controller
             ['no_practise_test' => 0, 'total_practise_test_score' => 0]
         );
 
+        $razorpayKey = config('services.razorpay.key');
+        $razorpaySecret = config('services.razorpay.secret');
+
+        if (empty($razorpayKey) || empty($razorpaySecret)) {
+            return redirect()->back()->with('error', 'Payment gateway is not configured. Please set RAZORPAY_KEY and RAZORPAY_SECRET in .env.');
+        }
+
         // Generate Razorpay Order
-        $api = new Api(config('services.razorpay.key'), config('services.razorpay.secret'));
-        $order = $api->order->create([
-            'receipt' => 'receipt_' . $student->id . '_' . time(),
-            'amount' => (int) round($fees->amount * 100), // amount in paise
-            'currency' => 'INR'
-        ]);
-        $razorpayOrderId = $order['id'];
+        try {
+            $api = new Api($razorpayKey, $razorpaySecret);
+            $order = $api->order->create([
+                'receipt' => 'receipt_' . $student->id . '_' . time(),
+                'amount' => (int) round($fees->amount * 100), // amount in paise
+                'currency' => 'INR'
+            ]);
+            $razorpayOrderId = $order['id'];
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', 'Unable to initialize payment: ' . $e->getMessage());
+        }
 
         return view('subscription.payment', compact('class', 'subject', 'profile', 'student', 'fees', 'chapter', 'razorpayOrderId'));
     }

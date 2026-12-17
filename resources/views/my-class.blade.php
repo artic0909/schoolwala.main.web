@@ -43,7 +43,9 @@
 <div class="container">
     <div class="class-navigation">
         <div class="class-tabs">
-            <div class="class-tab active">{{ $class->name }}</div>
+            <div class="class-tab active">
+                {{ $class->name }}{{ $class->board ? ' — ' . $class->board->name : '' }}
+            </div>
         </div>
     </div>
 </div>
@@ -91,7 +93,7 @@
 <section class="course-about" id="courseAbout">
     <div class="container">
         <div class="section-header text-center">
-            <h2>About Online Tuition For {{ $class->name }}</h2>
+            <h2>About Online Tuition For {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}</h2>
             <p>
                 {{ $class->name }} Online Tuition helps your child learn English, Math,
                 Science, and Social Studies through live interactive classes and the

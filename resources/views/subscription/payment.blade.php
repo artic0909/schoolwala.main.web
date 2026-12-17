@@ -268,7 +268,7 @@
             
             <div class="summary-item">
                 <span class="summary-label">Class Subscription</span>
-                <span class="summary-value">{{ $class->name }}</span>
+                <span class="summary-value">{{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}</span>
             </div>
             <div class="summary-item">
                 <span class="summary-label">Student Name</span>

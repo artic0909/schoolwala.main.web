@@ -72,7 +72,7 @@
             <p class="profile-bio">
             <h4>Student ID: {{ Auth::user()->student_id }}</h4>
             Curious learner exploring the world of numbers and science!
-            Currently in {{ $class->name }}.
+            Currently in {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}.
             </p>
 
             <div class="profile-stats">

@@ -89,12 +89,12 @@
                         @if (!empty($faculty->assigned_classes))
                         @foreach ($faculty->assigned_classes as $classId)
                         @php
-                        $class = \App\Models\Classes::find($classId);
+                        $class = \App\Models\Classes::with('board')->find($classId);
                         @endphp
 
                         <a href="#">
                             @if ($class)
-                            {{ $class->name }}
+                            {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
                             @endif
                         </a>
                         @endforeach

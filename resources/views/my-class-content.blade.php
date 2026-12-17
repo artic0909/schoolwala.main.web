@@ -96,7 +96,7 @@
             <h2 class="section-title">Your Chapters</h2>
             <div class="class-selector">
                 <i class="fas fa-chalkboard-teacher"></i>
-                {{$class->name}}
+                {{$class->name}}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
             </div>
         </div>
 

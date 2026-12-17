@@ -374,12 +374,27 @@
                                 </div>
 
                                 <div class="form-group" style="width: 100%">
-                                    <label class="form-label" for="name">
+                                    <label class="form-label">
+                                        <i class="fas fa-layer-group"></i> Choose Board
+                                    </label>
+                                    <select class="form-control board-dependent-select">
+                                        <option value="">All Boards</option>
+                                        @foreach ($boards as $board)
+                                        <option value="{{ $board->id }}">{{ $board->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div class="form-group" style="width: 100%">
+                                    <label class="form-label">
                                         <i class="fas fa-table"></i> Choose Class
                                     </label>
-                                    <select name="class_id" id="class_id" class="form-control">
+                                    <select name="class_id" class="form-control class-dependent-select">
+                                        <option value="">Choose Class</option>
                                         @foreach ($classes as $class)
-                                        <option value="{{ $class->id }}">{{ $class->name }}</option>
+                                        <option value="{{ $class->id }}" data-board-id="{{ $class->board_id ?? 'none' }}">
+                                            {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
+                                        </option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -489,12 +504,27 @@
                                 </div>
 
                                 <div class="form-group" style="width: 100%">
-                                    <label class="form-label" for="name">
+                                    <label class="form-label">
+                                        <i class="fas fa-layer-group"></i> Choose Board
+                                    </label>
+                                    <select class="form-control board-dependent-select">
+                                        <option value="">All Boards</option>
+                                        @foreach ($boards as $board)
+                                        <option value="{{ $board->id }}">{{ $board->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div class="form-group" style="width: 100%">
+                                    <label class="form-label">
                                         <i class="fas fa-table"></i> Choose Class
                                     </label>
-                                    <select name="class_id" id="class_id" class="form-control">
+                                    <select name="class_id" class="form-control class-dependent-select">
+                                        <option value="">Choose Class</option>
                                         @foreach ($classes as $class)
-                                        <option value="{{ $class->id }}">{{ $class->name }}</option>
+                                        <option value="{{ $class->id }}" data-board-id="{{ $class->board_id ?? 'none' }}">
+                                            {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
+                                        </option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -627,6 +657,28 @@
         setTimeout(() => {
             document.getElementById("progressFill").style.width = "20%";
         }, 300);
+
+        document.querySelectorAll('.board-dependent-select').forEach(function (boardSelect) {
+            const form = boardSelect.closest('form');
+            const classSelect = form ? form.querySelector('.class-dependent-select') : null;
+            if (!classSelect) return;
+
+            function filterClasses() {
+                const selectedBoard = boardSelect.value;
+                Array.from(classSelect.querySelectorAll('option[data-board-id]')).forEach(function (opt) {
+                    const match = !selectedBoard || opt.getAttribute('data-board-id') === selectedBoard;
+                    opt.hidden = !match;
+                    opt.disabled = !match;
+                });
+                const current = classSelect.options[classSelect.selectedIndex];
+                if (current && current.hasAttribute('data-board-id') && current.disabled) {
+                    classSelect.value = '';
+                }
+            }
+
+            filterClasses();
+            boardSelect.addEventListener('change', filterClasses);
+        });
     });
 </script>
 

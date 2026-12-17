@@ -102,10 +102,54 @@
     <!-- CLASS PILL NAV -->
     <section class="class-pills">
         <div class="container">
-            <div class="pill-container" id="classPills">
+            @if(isset($boards) && $boards->count() > 0)
+            <style>
+                .board-pill-bar {
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    flex-wrap: wrap;
+                    gap: 10px;
+                    margin-bottom: 22px;
+                }
+                .board-pill-btn {
+                    padding: 8px 20px;
+                    border-radius: 999px;
+                    border: 1.5px solid #e5e7eb;
+                    background: #ffffff;
+                    color: #4b5563;
+                    font-size: 0.9rem;
+                    font-weight: 600;
+                    cursor: pointer;
+                    transition: all 0.2s ease;
+                    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+                }
+                .board-pill-btn:hover {
+                    border-color: #ff8a00;
+                    color: #ff8a00;
+                }
+                .board-pill-btn.active {
+                    background: #1f2937;
+                    border-color: #1f2937;
+                    color: #ffffff;
+                    box-shadow: 0 6px 14px rgba(31, 41, 55, 0.18);
+                }
+            </style>
+            <div class="board-pill-bar" id="boardPills">
+                <button type="button" class="board-pill-btn active" data-board-id="">
+                    All Boards
+                </button>
+                @foreach($boards as $board)
+                    <button type="button" class="board-pill-btn" data-board-id="{{ $board->id }}">
+                        {{ $board->name }}
+                    </button>
+                @endforeach
+            </div>
+            @endif
+            <div class="pill-container" id="classPills" style="gap: 12px; margin-bottom: 10px;">
                 @foreach($classes as $class)
-                    <div class="class-pill" data-id="{{ $class->id }}">
-                        {{ $class->name }}
+                    <div class="class-pill" data-id="{{ $class->id }}" data-board-id="{{ $class->board_id ?? 'none' }}">
+                        {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
                     </div>
                 @endforeach
             </div>
@@ -197,11 +241,28 @@
 
     <script>
         document.addEventListener("DOMContentLoaded", function () {
-            const pills = document.querySelectorAll(".class-pill");
+            const boardPills = document.querySelectorAll("#boardPills .board-pill-btn");
+            const pills = document.querySelectorAll("#classPills .class-pill");
             const curriculumCards = document.getElementById("curriculumCards");
             const aboutTitle = document.getElementById("aboutTitle");
             const aboutDescription = document.getElementById("aboutDescription");
             const faqAcc = document.getElementById("faqAcc");
+
+            boardPills.forEach(bPill => {
+                bPill.addEventListener("click", function () {
+                    boardPills.forEach(bp => bp.classList.remove("active"));
+                    this.classList.add("active");
+
+                    const selectedBoard = this.getAttribute("data-board-id");
+                    let firstVisible = null;
+                    pills.forEach(p => {
+                        const match = !selectedBoard || p.getAttribute("data-board-id") === selectedBoard;
+                        p.style.display = match ? "" : "none";
+                        if (match && !firstVisible) firstVisible = p;
+                    });
+                    if (firstVisible) firstVisible.click();
+                });
+            });
 
             function initAccordions() {
                 const buttons = faqAcc.querySelectorAll(".accordion-button");
@@ -249,7 +310,8 @@
                             curriculumCards.innerHTML = html || "<p>No subjects found</p>";
 
                             // About
-                            aboutTitle.textContent = `About Online Tuition For ${data.name}`;
+                            const boardLabel = data.board ? ` (${data.board.name})` : '';
+                            aboutTitle.textContent = `About Online Tuition For ${data.name}${boardLabel}`;
                             aboutDescription.textContent = data.description || "No description available.";
 
                             // FAQs
