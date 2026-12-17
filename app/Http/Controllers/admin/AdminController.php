@@ -3215,7 +3215,14 @@ class AdminController extends Controller
     {
         $gp = GroundPartner::with('executivePartner')->findOrFail($id);
         $executivePartners = ExecutivePartner::orderBy('name')->get();
-        $classes = Classes::all();
+        $boards = Board::orderBy('name')->get();
+        $classes = Classes::with('board')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('classes.*')
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
 
         // Only show students who have completed payment
         $query = Student::where('gp_id', $gp->id)
@@ -3228,7 +3235,19 @@ class AdminController extends Controller
                     $s->where('status', 'active');
                 });
             })
-            ->with(['classes', 'gpReferrals', 'transactions', 'subscribers']);
+            ->with(['classes.board', 'gpReferrals', 'transactions', 'subscribers']);
+
+        // Board filter
+        if ($request->filled('board_id')) {
+            $boardId = $request->board_id;
+            $query->whereHas('classes', function ($cq) use ($boardId) {
+                if ($boardId === 'none') {
+                    $cq->whereNull('board_id');
+                } else {
+                    $cq->where('board_id', $boardId);
+                }
+            });
+        }
 
         // Date range filter
         if ($request->filled('from_date')) {
@@ -3285,6 +3304,7 @@ class AdminController extends Controller
         return view('admin.admin-ground-partner-view', compact(
             'gp',
             'students',
+            'boards',
             'classes',
             'executivePartners',
             'otherGps',

@@ -208,7 +208,7 @@
   <div class="card-body pt-3">
     <form action="{{ route('admin.admin-ground-partner.view', $gp->id) }}" method="GET">
       <div class="row g-3 align-items-end">
-        <div class="col-md-4 col-sm-6">
+        <div class="col-md-3 col-sm-6">
           <label class="form-label small">Search Student</label>
           <div class="input-group">
             <span class="input-group-text"><i class="bx bx-search"></i></span>
@@ -222,12 +222,28 @@
         </div>
 
         <div class="col-md-2 col-sm-6">
+          <label class="form-label small">Board</label>
+          <select name="board_id" id="filter_board_id" class="form-select board-filter-select" data-target-class="#filter_class_id">
+            <option value="">All Boards</option>
+            @foreach($boards as $board)
+              <option value="{{ $board->id }}" {{ request('board_id') == $board->id ? 'selected' : '' }}>
+                {{ $board->name }}
+              </option>
+            @endforeach
+            <option value="none" {{ request('board_id') === 'none' ? 'selected' : '' }}>No Board</option>
+          </select>
+        </div>
+
+        <div class="col-md-2 col-sm-6">
           <label class="form-label small">Class</label>
-          <select name="class_id" class="form-select">
+          <select name="class_id" id="filter_class_id" class="form-select">
             <option value="">All Classes</option>
             @foreach($classes as $c)
-              <option value="{{ $c->id }}" {{ request('class_id') == $c->id ? 'selected' : '' }}>
-                {{ $c->name }}
+              <option
+                value="{{ $c->id }}"
+                data-board-id="{{ $c->board_id ?? 'none' }}"
+                {{ request('class_id') == $c->id ? 'selected' : '' }}>
+                {{ $c->name }}{{ $c->board ? ' (' . $c->board->name . ')' : '' }}
               </option>
             @endforeach
           </select>
@@ -242,7 +258,7 @@
             value="{{ request('from_date') }}">
         </div>
 
-        <div class="col-md-2 col-sm-6">
+        <div class="col-md-1 col-sm-6">
           <label class="form-label small">To Date</label>
           <input
             type="date"
@@ -313,6 +329,11 @@
               </td>
               <td>
                 <span class="badge bg-label-warning">{{ $student->classes->name ?? '-' }}</span>
+                @if($student->classes && $student->classes->board)
+                  <div class="mt-1">
+                    <span class="badge bg-label-info">{{ $student->classes->board->name }}</span>
+                  </div>
+                @endif
               </td>
               <td>{{ $student->parent_name }}</td>
               <td>
@@ -381,5 +402,37 @@
     @endif
   </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  function filterClassesByBoard(boardSelect) {
+    const targetSelector = boardSelect.getAttribute('data-target-class');
+    const classSelect = document.querySelector(targetSelector);
+    if (!classSelect) return;
+
+    const selectedBoard = boardSelect.value;
+    const options = Array.from(classSelect.querySelectorAll('option[data-board-id]'));
+
+    options.forEach(function (opt) {
+      const optBoard = opt.getAttribute('data-board-id');
+      const match = !selectedBoard || optBoard === selectedBoard;
+      opt.hidden = !match;
+      opt.disabled = !match;
+    });
+
+    const currentSelected = classSelect.options[classSelect.selectedIndex];
+    if (currentSelected && currentSelected.hasAttribute('data-board-id') && currentSelected.disabled) {
+      classSelect.value = '';
+    }
+  }
+
+  document.querySelectorAll('.board-filter-select').forEach(function (boardSelect) {
+    filterClassesByBoard(boardSelect);
+    boardSelect.addEventListener('change', function () {
+      filterClassesByBoard(this);
+    });
+  });
+});
+</script>
 
 @endsection
