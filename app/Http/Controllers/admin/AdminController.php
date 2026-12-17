@@ -1039,23 +1039,62 @@ class AdminController extends Controller
         }
     }
 
-    public function adminClassesView()
+    public function adminClassesView(Request $request)
     {
-        $classes = Classes::all();
+        $query = Classes::with('board')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('classes.*');
 
-        return view('admin.admin-classes', compact('classes'));
+        if ($request->filled('board_id')) {
+            if ($request->board_id === 'none') {
+                $query->whereNull('classes.board_id');
+            } else {
+                $query->where('classes.board_id', $request->board_id);
+            }
+        }
+
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $query->where(function ($q) use ($search) {
+                $q->where('classes.name', 'like', "%{$search}%")
+                  ->orWhere('boards.name', 'like', "%{$search}%");
+            });
+        }
+
+        $classes = $query
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
+
+        $boards = Board::orderBy('name')->get();
+
+        return view('admin.admin-classes', compact('classes', 'boards'));
     }
 
 
     public function addClass(Request $request)
     {
         try {
+            $boardId = $request->board_id ?: null;
+
             $request->validate([
-                'name' => 'required|string|max:255|unique:classes,name',
+                'board_id' => 'nullable|exists:boards,id',
+                'name' => [
+                    'required',
+                    'string',
+                    'max:255',
+                    Rule::unique('classes', 'name')->where(function ($query) use ($boardId) {
+                        return $boardId
+                            ? $query->where('board_id', $boardId)
+                            : $query->whereNull('board_id');
+                    }),
+                ],
                 'description' => 'required|string|max:255',
             ]);
 
             $class = new Classes();
+            $class->board_id = $boardId;
             $class->name = $request->name;
             $class->description = $request->description;
             $class->slug = Str::slug($request->name);
@@ -1073,12 +1112,27 @@ class AdminController extends Controller
     public function updateClass(Request $request, $id)
     {
         try {
+            $boardId = $request->board_id ?: null;
+
             $request->validate([
-                'name' => 'required|string|max:255|unique:classes,name,' . $id,
+                'board_id' => 'nullable|exists:boards,id',
+                'name' => [
+                    'required',
+                    'string',
+                    'max:255',
+                    Rule::unique('classes', 'name')
+                        ->where(function ($query) use ($boardId) {
+                            return $boardId
+                                ? $query->where('board_id', $boardId)
+                                : $query->whereNull('board_id');
+                        })
+                        ->ignore($id),
+                ],
                 'description' => 'required|string|max:255',
             ]);
 
             $class = Classes::findOrFail($id);
+            $class->board_id = $boardId;
             $class->name = $request->name;
             $class->description = $request->description;
             $class->slug = Str::slug($request->name);

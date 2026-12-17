@@ -68,12 +68,54 @@
               alt="View Badge User" />
           </div>
         </div>
+
+        <!-- Filters -->
+        <div class="col-lg-12 px-4 mb-3">
+          <form action="{{ route('admin.admin-classes') }}" method="GET">
+            <div class="row g-2 align-items-end">
+              <div class="col-md-4 col-sm-6">
+                <label for="filter_board_id" class="form-label small mb-1 fw-bold">Board</label>
+                <select name="board_id" id="filter_board_id" class="form-select form-select-sm">
+                  <option value="">All Boards</option>
+                  @foreach ($boards as $board)
+                  <option value="{{ $board->id }}" {{ request('board_id') == $board->id ? 'selected' : '' }}>
+                    {{ $board->name }}
+                  </option>
+                  @endforeach
+                  <option value="none" {{ request('board_id') === 'none' ? 'selected' : '' }}>No Board</option>
+                </select>
+              </div>
+
+              <div class="col-md-5 col-sm-6">
+                <label for="filter_search" class="form-label small mb-1 fw-bold">Search</label>
+                <input
+                  type="text"
+                  name="search"
+                  id="filter_search"
+                  class="form-control form-control-sm"
+                  placeholder="Search by class or board name..."
+                  value="{{ request('search') }}">
+              </div>
+
+              <div class="col-md-3 col-sm-12 d-flex gap-2">
+                <button class="btn btn-sm btn-primary w-100" type="submit">
+                  <i class="bx bx-search me-1"></i> Filter
+                </button>
+                <a href="{{ route('admin.admin-classes') }}" class="btn btn-sm btn-outline-secondary w-100">
+                  <i class="bx bx-reset me-1"></i> Reset
+                </a>
+              </div>
+            </div>
+          </form>
+        </div>
+
         <div class="col-lg-12">
           <div class="table-responsive text-nowrap">
             <table class="table table-hover table-bordered">
               <thead>
                 <tr>
                   <th>SL</th>
+                  <th>Board</th>
                   <th>Class Name</th>
                   <th>Description</th>
                   <th>Actions</th>
@@ -84,6 +126,13 @@
                 <tr>
                   <td>
                     <strong>{{ $loop->iteration }}</strong>
+                  </td>
+                  <td>
+                    @if($class->board)
+                      <span class="badge bg-label-info">{{ $class->board->name }}</span>
+                    @else
+                      <span class="text-muted">-</span>
+                    @endif
                   </td>
                   <td>{{ $class->name }}</td>
                   <td>
@@ -189,6 +238,18 @@
       <div class="modal-body">
         <div class="row">
           <div class="col mb-3">
+            <label for="boardAdd" class="form-label">Choose Board</label>
+            <select name="board_id" id="boardAdd" class="form-select">
+              <option value="">-- Select Board --</option>
+              @foreach ($boards as $board)
+              <option value="{{ $board->id }}">{{ $board->name }}</option>
+              @endforeach
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col mb-3">
             <label for="nameBackdrop" class="form-label">Class Name</label>
             <input
               type="text"
@@ -241,6 +302,20 @@
           aria-label="Close"></button>
       </div>
       <div class="modal-body">
+        <div class="row">
+          <div class="col mb-3">
+            <label for="boardEdit{{ $class->id }}" class="form-label">Choose Board</label>
+            <select name="board_id" id="boardEdit{{ $class->id }}" class="form-select">
+              <option value="">-- Select Board --</option>
+              @foreach ($boards as $board)
+              <option value="{{ $board->id }}" {{ $class->board_id == $board->id ? 'selected' : '' }}>
+                {{ $board->name }}
+              </option>
+              @endforeach
+            </select>
+          </div>
+        </div>
+
         <div class="row">
           <div class="col mb-3">
             <label for="nameBackdrop" class="form-label">Class Name</label>

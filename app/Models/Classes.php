@@ -8,7 +8,12 @@ use NunoMaduro\Collision\Adapters\Phpunit\Subscribers\Subscriber;
 class Classes extends Model
 {
     protected $table = 'classes';
-    public $fillable = ['name', 'description', 'slug'];
+    public $fillable = ['board_id', 'name', 'description', 'slug'];
+
+    public function board()
+    {
+        return $this->belongsTo(Board::class, 'board_id');
+    }
 
     public function faqs()
     {
