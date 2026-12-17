@@ -8,48 +8,6 @@
     integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw=="
     crossorigin="anonymous" referrerpolicy="no-referrer" />
 
-  <style>
-    .fab {
-      position: fixed;
-      right: 34px;
-      bottom: 54px;
-      width: 56px;
-      height: 56px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 9999px;
-      background: #0d6efd;
-      /* change color as you like */
-      color: #fff !important;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15),
-        0 6px 10px rgba(0, 0, 0, 0.08);
-      text-decoration: none;
-      z-index: 1050;
-      /* sits above most UI */
-      transition: transform 0.15s ease, box-shadow 0.15s ease,
-        filter 0.15s ease;
-    }
-
-    .fab:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18),
-        0 8px 14px rgba(0, 0, 0, 0.1);
-      filter: brightness(1.05);
-    }
-
-    .fab:focus-visible {
-      outline: 3px solid rgba(13, 110, 253, 0.45);
-      outline-offset: 2px;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .fab {
-        transition: none;
-      }
-    }
-  </style>
-
   <div class="row">
     <div class="col-lg-12 mb-4 order-0">
       <div class="card">
@@ -64,55 +22,232 @@
               </p>
             </div>
           </div>
-          <div class="col-sm-12 text-center text-sm-left">
-            <!-- filter -->
-            <div class="card-body pb-0 px-0 px-md-4 d-flex justify-content-end gap-2 mb-4">
-
-              <select name="class" id="classSelect" class="form-select class-select" aria-label="Default select example">
-                <option value="" selected>Filter by Class</option>
-                @foreach ($classes as $class)
-                  <option value="{{ $class->id }}" {{ request('class') == $class->id ? 'selected' : '' }}>
-                    {{ $class->name }}
-                  </option>
-                @endforeach
-
-              </select>
-
-              <select name="subject" id="subjectSelect" class="form-select subject-select"
-                aria-label="Default select example">
-                <option value="" selected>Filter by Subject</option>
-                @foreach ($subjects as $subject)
-                  <option value="{{ $subject->id }}" {{ request('subject') == $subject->id ? 'selected' : '' }}>
-                    {{ $subject->name }}
-                  </option>
-                @endforeach
-
-              </select>
-
-              <select name="chapter" id="chapterSelect" class="form-select chapter-select"
-                aria-label="Default select example">
-                <option value="" selected>Filter by Chapter</option>
-                @foreach ($chapters as $chapter)
-                  <option value="{{ $chapter->id }}" {{ request('chapter') == $chapter->id ? 'selected' : '' }}>
-                    {{ $chapter->name }}
-                  </option>
-                @endforeach
-
-              </select>
-
-              <button id="filterBtn" class="btn btn-primary">Filter</button>
-              <button id="resetBtn" class="btn btn-secondary">Reset</button>
-
-
+          <div class="col-sm-5 text-center text-sm-end">
+            <div class="card-body d-flex justify-content-sm-end justify-content-center align-items-center">
+              <button
+                type="button"
+                class="btn btn-primary"
+                data-bs-toggle="collapse"
+                data-bs-target="#addVideoToggleForm"
+                aria-expanded="false"
+                aria-controls="addVideoToggleForm">
+                <i class="bx bx-plus me-1"></i> Add Video
+              </button>
             </div>
           </div>
+
+          <!-- Filters -->
+          <div class="col-lg-12 px-4 mb-3">
+            <form action="{{ route('admin.admin-videos') }}" method="GET">
+              <div class="row g-2 align-items-end">
+                <div class="col-md-2 col-sm-6">
+                  <label for="filter_board_id" class="form-label small mb-1 fw-bold">Board</label>
+                  <select name="board_id" id="filter_board_id" class="form-select form-select-sm board-filter-select" data-target-class="#classSelect">
+                    <option value="">All Boards</option>
+                    @foreach ($boards as $board)
+                    <option value="{{ $board->id }}" {{ request('board_id') == $board->id ? 'selected' : '' }}>
+                      {{ $board->name }}
+                    </option>
+                    @endforeach
+                    <option value="none" {{ request('board_id') === 'none' ? 'selected' : '' }}>No Board</option>
+                  </select>
+                </div>
+
+                <div class="col-md-2 col-sm-6">
+                  <label for="classSelect" class="form-label small mb-1 fw-bold">Class</label>
+                  <select name="class" id="classSelect" class="form-select form-select-sm">
+                    <option value="">All Classes</option>
+                    @foreach ($classes as $class)
+                      <option
+                        value="{{ $class->id }}"
+                        data-board-id="{{ $class->board_id ?? 'none' }}"
+                        {{ request('class') == $class->id ? 'selected' : '' }}>
+                        {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
+                      </option>
+                    @endforeach
+                  </select>
+                </div>
+
+                <div class="col-md-2 col-sm-6">
+                  <label for="subjectSelect" class="form-label small mb-1 fw-bold">Subject</label>
+                  <select name="subject" id="subjectSelect" class="form-select form-select-sm">
+                    <option value="">All Subjects</option>
+                    @foreach ($subjects as $subject)
+                      <option value="{{ $subject->id }}" {{ request('subject') == $subject->id ? 'selected' : '' }}>
+                        {{ $subject->name }}
+                      </option>
+                    @endforeach
+                  </select>
+                </div>
+
+                <div class="col-md-2 col-sm-6">
+                  <label for="chapterSelect" class="form-label small mb-1 fw-bold">Chapter</label>
+                  <select name="chapter" id="chapterSelect" class="form-select form-select-sm">
+                    <option value="">All Chapters</option>
+                    @foreach ($chapters as $chapter)
+                      <option value="{{ $chapter->id }}" {{ request('chapter') == $chapter->id ? 'selected' : '' }}>
+                        {{ $chapter->name }}
+                      </option>
+                    @endforeach
+                  </select>
+                </div>
+
+                <div class="col-md-2 col-sm-6">
+                  <label for="filter_search" class="form-label small mb-1 fw-bold">Search</label>
+                  <input
+                    type="text"
+                    name="search"
+                    id="filter_search"
+                    class="form-control form-control-sm"
+                    placeholder="Title, chapter..."
+                    value="{{ request('search') }}">
+                </div>
+
+                <div class="col-md-2 col-sm-12 d-flex gap-1">
+                  <button type="submit" class="btn btn-sm btn-primary w-100">
+                    <i class="bx bx-search me-1"></i> Filter
+                  </button>
+                  <a href="{{ route('admin.admin-videos') }}" class="btn btn-sm btn-outline-secondary w-100">
+                    <i class="bx bx-reset me-1"></i> Reset
+                  </a>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- Toggle Add Video Form -->
+          <div class="col-lg-12 px-4">
+            <div class="collapse mb-3" id="addVideoToggleForm">
+              <div class="card border shadow-none bg-light">
+                <div class="card-body">
+                  <h6 class="card-title text-primary mb-3">
+                    <i class="bx bx-plus-circle me-1"></i> Add New Video
+                  </h6>
+                  <form action="{{ route('admin.admin-videos.store') }}" method="POST" enctype="multipart/form-data">
+                    @csrf
+                    <div class="row g-3">
+                      <div class="col-md-3">
+                        <label for="add_board_id" class="form-label small mb-1 fw-bold">Choose Board</label>
+                        <select id="add_board_id" class="form-select form-select-sm board-dependent-select" data-target-class="#class_id">
+                          <option value="">-- All / Select Board --</option>
+                          @foreach ($boards as $board)
+                          <option value="{{ $board->id }}" {{ request('board_id') == $board->id ? 'selected' : '' }}>
+                            {{ $board->name }}
+                          </option>
+                          @endforeach
+                          <option value="none" {{ request('board_id') === 'none' ? 'selected' : '' }}>No Board</option>
+                        </select>
+                      </div>
+
+                      <div class="col-md-3">
+                        <label for="class_id" class="form-label small mb-1 fw-bold">Choose Class <span class="text-danger">*</span></label>
+                        <select name="class_id" id="class_id" class="form-select form-select-sm class-select" required>
+                          <option value="">-- Select Class --</option>
+                          @foreach ($classes as $class)
+                            <option
+                              value="{{ $class->id }}"
+                              data-board-id="{{ $class->board_id ?? 'none' }}"
+                              {{ request('class') == $class->id ? 'selected' : '' }}>
+                              {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
+                            </option>
+                          @endforeach
+                        </select>
+                      </div>
+
+                      <div class="col-md-3">
+                        <label for="subject_id" class="form-label small mb-1 fw-bold">Choose Subject <span class="text-danger">*</span></label>
+                        <select name="subject_id" id="subject_id" class="form-select form-select-sm subject-select" required>
+                          <option value="">-- Select Subject --</option>
+                          @foreach ($subjects as $subject)
+                            <option value="{{ $subject->id }}" {{ request('subject') == $subject->id ? 'selected' : '' }}>
+                              {{ $subject->name }}
+                            </option>
+                          @endforeach
+                        </select>
+                      </div>
+
+                      <div class="col-md-3">
+                        <label for="chapter_id" class="form-label small mb-1 fw-bold">Choose Chapter <span class="text-danger">*</span></label>
+                        <select name="chapter_id" id="chapter_id" class="form-select form-select-sm chapter-select" required>
+                          <option value="">-- Select Chapter --</option>
+                          @foreach ($chapters as $chapter)
+                            <option value="{{ $chapter->id }}" {{ request('chapter') == $chapter->id ? 'selected' : '' }}>
+                              {{ $chapter->name }}
+                            </option>
+                          @endforeach
+                        </select>
+                      </div>
+
+                      <div class="col-md-6">
+                        <label for="video_title" class="form-label small mb-1 fw-bold">Video Title <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control form-control-sm" name="video_title" id="video_title" required />
+                      </div>
+
+                      <div class="col-md-3">
+                        <label for="video_type" class="form-label small mb-1 fw-bold">Video Type <span class="text-danger">*</span></label>
+                        <select name="video_type" id="video_type" class="form-select form-select-sm" required>
+                          <option value="paid">Paid</option>
+                          <option value="free" selected>Free</option>
+                        </select>
+                      </div>
+
+                      <div class="col-md-3">
+                        <label for="video_thumbnail" class="form-label small mb-1 fw-bold">Video Thumbnail</label>
+                        <input type="file" class="form-control form-control-sm" name="video_thumbnail" id="video_thumbnail" />
+                      </div>
+
+                      <div class="col-md-4">
+                        <label for="video_link" class="form-label small mb-1 fw-bold">Video Link</label>
+                        <input type="text" class="form-control form-control-sm" name="video_link" id="video_link" />
+                      </div>
+
+                      <div class="col-md-4">
+                        <label for="note_link" class="form-label small mb-1 fw-bold">Note's Drive Link</label>
+                        <input type="text" class="form-control form-control-sm" name="note_link" id="note_link" />
+                      </div>
+
+                      <div class="col-md-2">
+                        <label for="duration" class="form-label small mb-1 fw-bold">Duration</label>
+                        <input type="text" class="form-control form-control-sm" name="duration" id="duration" />
+                      </div>
+
+                      <div class="col-md-2">
+                        <label for="views" class="form-label small mb-1 fw-bold">Views</label>
+                        <input type="text" class="form-control form-control-sm" name="views" id="views" />
+                      </div>
+
+                      <div class="col-12">
+                        <label for="video_description" class="form-label small mb-1 fw-bold">Video Description</label>
+                        <textarea name="video_description" id="video_description" class="form-control form-control-sm" rows="3"></textarea>
+                      </div>
+
+                      <div class="col-12 d-flex justify-content-end gap-2">
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-outline-secondary"
+                          data-bs-toggle="collapse"
+                          data-bs-target="#addVideoToggleForm">
+                          Close
+                        </button>
+                        <button type="submit" class="btn btn-sm btn-primary">
+                          <i class="bx bx-save me-1"></i> Save Video
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="col-lg-12">
             <div class="table-responsive text-nowrap">
-              <table class="table table-hover table-bordered">
-                <thead>
+              <table class="table table-hover table-bordered align-middle mb-0">
+                <thead class="table-light">
                   <tr>
                     <th>SL</th>
                     <th>Thumbnails</th>
+                    <th>Board</th>
                     <th>Class Names</th>
                     <th>Subjects</th>
                     <th>Chapters</th>
@@ -124,17 +259,24 @@
                   </tr>
                 </thead>
                 <tbody class="table-border-bottom-0">
-                  @foreach ($videos as $video)
+                  @forelse ($videos as $video)
                     <tr>
                       <td>
-                        <strong>{{ $loop->iteration }}</strong>
+                        <strong>{{ ($videos->currentPage() - 1) * $videos->perPage() + $loop->iteration }}</strong>
                       </td>
                       <td>
                         <img class="img-fluid rounded" src="{{ asset('storage/' . $video->video_thumbnail) }}" width="50" />
                       </td>
-                      <td>{{ $video->class->name }}</td>
-                      <td>{{ $video->subject->name }}</td>
-                      <td>{{ $video->chapter->name }}</td>
+                      <td>
+                        @if($video->class && $video->class->board)
+                          <span class="badge bg-label-info">{{ $video->class->board->name }}</span>
+                        @else
+                          <span class="text-muted">-</span>
+                        @endif
+                      </td>
+                      <td>{{ $video->class->name ?? '-' }}</td>
+                      <td>{{ $video->subject->name ?? '-' }}</td>
+                      <td>{{ $video->chapter->name ?? '-' }}</td>
                       <td>
                         @if ($video->video_type == 'paid')
                           <span class="badge bg-label-success">Paid</span>
@@ -187,13 +329,17 @@
                         </div>
                       </td>
                     </tr>
-                  @endforeach
+                  @empty
+                    <tr>
+                      <td colspan="11" class="text-center py-4 text-muted">No videos found.</td>
+                    </tr>
+                  @endforelse
                 </tbody>
 
                 <!-- Pagination -->
                 <tfoot>
                   <tr>
-                    <td colspan="10">
+                    <td colspan="11">
                       <div class="d-flex justify-content-center">
                         <div class="d-flex justify-content-center align-items-center mt-3">
                           @if ($videos->onFirstPage())
@@ -444,120 +590,6 @@
 
 
 
-  <!-- Add Video Modal -->
-  <div class="modal fade" id="backDropModalAddClass" data-bs-backdrop="static" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered modal-xl">
-      <form class="modal-content" action="{{ route('admin.admin-videos.store') }}" method="POST"
-        enctype="multipart/form-data">
-        @csrf
-        <div class="modal-header">
-          <h5 class="modal-title" id="backDropModalTitle">
-            Add Video
-          </h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body">
-          <div class="row">
-            <div class="col mb-3">
-              <label for="class_id" class="form-label">Choose Class</label>
-              <select name="class_id" id="class_id" class="form-select class-select">
-                <option value="" selected>Choose Class</option>
-                @foreach ($classes as $class)
-                  <option value="{{ $class->id }}">{{ $class->name }}</option>
-                @endforeach
-              </select>
-            </div>
-          </div>
-
-          <div class="row">
-            <div class="col mb-3">
-              <label for="subject_id" class="form-label">Choose Subject</label>
-              <select name="subject_id" id="subject_id" class="form-select subject-select">
-                <option value="" selected>Choose Subject</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="row">
-            <div class="col mb-3">
-              <label for="chapter_id" class="form-label">Choose Chapter</label>
-              <select name="chapter_id" id="chapter_id" class="form-select chapter-select">
-                <option value="" selected>Choose Chapter</option>
-              </select>
-            </div>
-          </div>
-
-
-          <div class="row g-2">
-            <div class="col mb-3">
-              <label for="nameBackdrop" class="form-label">Video Title</label>
-              <input type="text" class="form-control" name="video_title" id="video_title" />
-            </div>
-          </div>
-
-          <div class="row">
-            <div class="col mb-3">
-              <label for="nameBackdrop" class="form-label">Video Type</label>
-              <select name="video_type" id="video_type" class="form-select">
-                <option value="" selected>Choose Video Type</option>
-                <option value="paid">Paid</option>
-                <option value="free" selected>Free</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="row g-2" id="video_link_row">
-            <div class="col mb-3">
-              <label for="nameBackdrop" class="form-label">Video Link</label>
-              <input type="text" class="form-control" name="video_link" id="video_link" />
-            </div>
-          </div>
-
-
-          <div class="row g-2">
-            <div class="col mb-3">
-              <label for="nameBackdrop" class="form-label">Note's Drive Link</label>
-              <input type="text" class="form-control" name="note_link" id="note_link" />
-            </div>
-          </div>
-
-          <div class="row g-2">
-            <div class="col-6 mb-3">
-              <label for="nameBackdrop" class="form-label">Video Duration</label>
-              <input type="text" class="form-control" name="duration" id="duration" />
-            </div>
-
-            <div class="col-6 mb-3">
-              <label for="nameBackdrop" class="form-label">Views</label>
-              <input type="text" class="form-control" name="views" id="views" />
-            </div>
-          </div>
-
-          <div class="row g-2">
-            <div class="col mb-3">
-              <label for="nameBackdrop" class="form-label">Video Description</label>
-              <textarea name="video_description" id="video_description" class="form-control" rows="5"></textarea>
-            </div>
-          </div>
-
-          <div class="row g-2">
-            <div class="col mb-3">
-              <label for="nameBackdrop" class="form-label">Video Thumbnail</label>
-              <input type="file" class="form-control" name="video_thumbnail" id="video_thumbnail" />
-            </div>
-          </div>
-
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-            Close
-          </button>
-          <button type="submit" class="btn btn-primary">Save</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- Edit Video Modal -->
   @foreach ($videos as $video)
     <div class="modal fade" id="backDropModalEditClass{{ $video->id }}" data-bs-backdrop="static" tabindex="-1">
@@ -571,14 +603,33 @@
           </div>
 
           <div class="modal-body">
+            @php
+              $selectedBoardId = $video->class ? ($video->class->board_id ?? 'none') : '';
+            @endphp
+            <div class="row">
+              <div class="col mb-3">
+                <label for="edit_board_id_{{ $video->id }}" class="form-label">Choose Board</label>
+                <select id="edit_board_id_{{ $video->id }}" class="form-select board-dependent-select" data-target-class="#class_id_edit{{ $video->id }}">
+                  <option value="">-- All / Select Board --</option>
+                  @foreach ($boards as $board)
+                  <option value="{{ $board->id }}" {{ $selectedBoardId == $board->id ? 'selected' : '' }}>{{ $board->name }}</option>
+                  @endforeach
+                  <option value="none" {{ $selectedBoardId === 'none' ? 'selected' : '' }}>No Board</option>
+                </select>
+              </div>
+            </div>
+
             <div class="row">
               <div class="col mb-3">
                 <label for="class_id" class="form-label">Choose Class</label>
                 <select name="class_id" id="class_id_edit{{ $video->id }}" class="form-select class-select">
-                  <option value="" disabled>Choose Class</option>
+                  <option value="">-- Select Class --</option>
                   @foreach ($classes as $class)
-                    <option value="{{ $class->id }}" {{ $class->id == $video->class_id ? 'selected' : '' }}>
-                      {{ $class->name }}
+                    <option
+                      value="{{ $class->id }}"
+                      data-board-id="{{ $class->board_id ?? 'none' }}"
+                      {{ $class->id == $video->class_id ? 'selected' : '' }}>
+                      {{ $class->name }}{{ $class->board ? ' (' . $class->board->name . ')' : '' }}
                     </option>
                   @endforeach
                 </select>
@@ -718,24 +769,46 @@
     </div>
   @endforeach
 
-  <!-- Add Button -->
-  <a type="button" data-bs-toggle="modal" data-bs-target="#backDropModalAddClass" class="fab" aria-label="Add new item"
-    title="Add">
-    Add
-  </a>
-
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
   <script>
     $(document).ready(function () {
-      // Base routes from Laravel
       let subjectRoute = "{{ route('admin.get-subjects', ':classId') }}";
       let chapterRoute = "{{ route('admin.get-chapters', ':subjectId') }}";
 
-      // --- Dynamic Filters Logic ---
+      function filterClassesByBoard(boardSelect) {
+        const targetSelector = boardSelect.getAttribute('data-target-class');
+        const classSelect = document.querySelector(targetSelector);
+        if (!classSelect) return;
+
+        const selectedBoard = boardSelect.value;
+        const options = Array.from(classSelect.querySelectorAll('option[data-board-id]'));
+
+        options.forEach(function (opt) {
+          const optBoard = opt.getAttribute('data-board-id');
+          const match = !selectedBoard || optBoard === selectedBoard;
+          opt.hidden = !match;
+          opt.disabled = !match;
+        });
+
+        const currentSelected = classSelect.options[classSelect.selectedIndex];
+        if (currentSelected && currentSelected.hasAttribute('data-board-id') && currentSelected.disabled) {
+          classSelect.value = '';
+          $(classSelect).trigger('change');
+        }
+      }
+
+      document.querySelectorAll('.board-filter-select, .board-dependent-select').forEach(function (boardSelect) {
+        filterClassesByBoard(boardSelect);
+        boardSelect.addEventListener('change', function () {
+          filterClassesByBoard(this);
+        });
+      });
+
+      // --- Filter Bar Class -> Subject -> Chapter ---
       $('#classSelect').on('change', function () {
         let classId = $(this).val();
-        $('#subjectSelect').html('<option value="">Filter by Subject</option>');
-        $('#chapterSelect').html('<option value="">Filter by Chapter</option>');
+        $('#subjectSelect').html('<option value="">All Subjects</option>');
+        $('#chapterSelect').html('<option value="">All Chapters</option>');
 
         if (classId) {
           let url = subjectRoute.replace(':classId', classId);
@@ -749,7 +822,7 @@
 
       $('#subjectSelect').on('change', function () {
         let subjectId = $(this).val();
-        $('#chapterSelect').html('<option value="">Filter by Chapter</option>');
+        $('#chapterSelect').html('<option value="">All Chapters</option>');
 
         if (subjectId) {
           let url = chapterRoute.replace(':subjectId', subjectId);
@@ -761,36 +834,15 @@
         }
       });
 
-      // Filter button action
-      $('#filterBtn').on('click', function () {
-        let classId = $('#classSelect').val();
-        let subjectId = $('#subjectSelect').val();
-        let chapterId = $('#chapterSelect').val();
-
-        let url = new URL(window.location.href);
-        url.searchParams.set('class', classId || '');
-        url.searchParams.set('subject', subjectId || '');
-        url.searchParams.set('chapter', chapterId || '');
-        url.searchParams.set('page', 1); // Reset to first page when filtering
-        window.location.href = url.toString();
-      });
-
-      // Reset button action
-      $('#resetBtn').on('click', function () {
-        window.location.href = "{{ route('admin.admin-videos') }}";
-      });
-
-
-      // --- Add/Edit Modal Logic ---
-      // Handle both "Add" and "Edit" modals by looking for classes
+      // --- Add Toggle Form & Edit Modal Logic ---
       $(document).on('change', '.class-select', function () {
         let classId = $(this).val();
-        let row = $(this).closest('.modal-body');
-        let subjectSelect = row.find('.subject-select');
-        let chapterSelect = row.find('.chapter-select');
+        let container = $(this).closest('.modal-body, form');
+        let subjectSelect = container.find('.subject-select');
+        let chapterSelect = container.find('.chapter-select');
 
-        subjectSelect.html('<option value="" selected>Choose Subject</option>');
-        chapterSelect.html('<option value="" selected>Choose Chapter</option>');
+        subjectSelect.html('<option value="" selected>-- Select Subject --</option>');
+        chapterSelect.html('<option value="" selected>-- Select Chapter --</option>');
 
         if (classId) {
           let url = subjectRoute.replace(':classId', classId);
@@ -804,10 +856,10 @@
 
       $(document).on('change', '.subject-select', function () {
         let subjectId = $(this).val();
-        let row = $(this).closest('.modal-body');
-        let chapterSelect = row.find('.chapter-select');
+        let container = $(this).closest('.modal-body, form');
+        let chapterSelect = container.find('.chapter-select');
 
-        chapterSelect.html('<option value="" selected>Choose Chapter</option>');
+        chapterSelect.html('<option value="" selected>-- Select Chapter --</option>');
 
         if (subjectId) {
           let url = chapterRoute.replace(':subjectId', subjectId);

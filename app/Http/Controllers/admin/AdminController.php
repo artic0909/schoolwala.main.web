@@ -1611,31 +1611,68 @@ class AdminController extends Controller
 
     public function adminVideosView(Request $request)
     {
-        $classes = Classes::all();
+        $boards = Board::orderBy('name')->get();
+        $classes = Classes::with('board')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('classes.*')
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
 
+        $boardId = $request->input('board_id');
         $classId = $request->input('class');
         $subjectId = $request->input('subject');
         $chapterId = $request->input('chapter');
+        $search = trim((string) $request->input('search', ''));
 
-        $query = Video::with('class', 'subject', 'chapter');
+        $query = Video::with('class.board', 'subject', 'chapter')
+            ->leftJoin('classes', 'videos.class_id', '=', 'classes.id')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->leftJoin('subjects', 'videos.subject_id', '=', 'subjects.id')
+            ->leftJoin('chapters', 'videos.chapter_id', '=', 'chapters.id')
+            ->select('videos.*');
+
+        if ($boardId !== null && $boardId !== '') {
+            if ($boardId === 'none') {
+                $query->whereNull('classes.board_id');
+            } else {
+                $query->where('classes.board_id', $boardId);
+            }
+        }
 
         if ($classId) {
-            $query->where('class_id', $classId);
+            $query->where('videos.class_id', $classId);
         }
         if ($subjectId) {
-            $query->where('subject_id', $subjectId);
+            $query->where('videos.subject_id', $subjectId);
         }
         if ($chapterId) {
-            $query->where('chapter_id', $chapterId);
+            $query->where('videos.chapter_id', $chapterId);
         }
 
-        $videos = $query->orderBy('id', 'desc')->paginate(10);
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('videos.video_title', 'like', "%{$search}%")
+                  ->orWhere('chapters.name', 'like', "%{$search}%")
+                  ->orWhere('subjects.name', 'like', "%{$search}%")
+                  ->orWhere('classes.name', 'like', "%{$search}%")
+                  ->orWhere('boards.name', 'like', "%{$search}%");
+            });
+        }
+
+        $videos = $query
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->orderBy('videos.id', 'desc')
+            ->paginate(10);
         $videos->appends($request->all());
 
         $subjects = $classId ? Subject::where('class_id', $classId)->get() : collect();
         $chapters = $subjectId ? Chapter::where('subject_id', $subjectId)->get() : collect();
 
-        return view('admin.admin-videos', compact('classes', 'subjects', 'chapters', 'videos', 'classId', 'subjectId', 'chapterId'));
+        return view('admin.admin-videos', compact('boards', 'classes', 'subjects', 'chapters', 'videos', 'boardId', 'classId', 'subjectId', 'chapterId'));
     }
 
 
