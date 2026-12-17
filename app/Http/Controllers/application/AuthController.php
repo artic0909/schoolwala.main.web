@@ -46,24 +46,8 @@ class AuthController extends AppController
         $year   = date('y'); // last 2 digits of year
         $prefix = "SW";
 
-        // Get class name
-        $class = \App\Models\Classes::findOrFail($request->class_id);
-        $className = strtoupper(str_replace(' ', '', $class->name));
-
-        // Find last student for this class
-        $lastStudent = Student::where('class_id', $request->class_id)
-            ->orderBy('id', 'desc')
-            ->first();
-
-        if ($lastStudent && preg_match('/-(\d+)$/', $lastStudent->student_id, $matches)) {
-            $lastNumber = (int) $matches[1];
-        } else {
-            $lastNumber = 0;
-        }
-
-        // Increment & pad number
-        $nextNumber = str_pad($lastNumber + 1, 2, '0', STR_PAD_LEFT);
-        $studentId = "{$year}-{$prefix}-{$className}-{$nextNumber}";
+        // Auto generate student ID
+        $studentId = Student::generateStudentId($request->class_id);
 
         $student = Student::create([
             'class_id' => $request->class_id,

@@ -2028,25 +2028,8 @@ class AdminController extends Controller
             $year = date('y'); // e.g., "25" for 2025
             $prefix = "SW";
 
-            // Get class name (e.g., "Class 8" → "CLASS8")
-            $class = Classes::findOrFail($request->class_id);
-            $className = strtoupper(str_replace(' ', '', $class->name));
-
-            // Find the last student for this class
-            $lastStudent = Student::where('class_id', $request->class_id)
-                ->orderBy('id', 'desc')
-                ->first();
-
-            if ($lastStudent && preg_match('/-(\d+)$/', $lastStudent->student_id, $matches)) {
-                $lastNumber = (int) $matches[1];
-            } else {
-                $lastNumber = 0;
-            }
-
-            // Increment & pad number (01, 02, 03…)
-            $nextNumber = str_pad($lastNumber + 1, 2, '0', STR_PAD_LEFT);
-
-            $studentId = "{$year}-{$prefix}-{$className}-{$nextNumber}";
+            // ----- AUTO GENERATE STUDENT ID -----
+            $studentId = Student::generateStudentId($request->class_id);
 
             // ----- SAVE STUDENT -----
             $student = new Student();
@@ -2103,26 +2086,7 @@ class AdminController extends Controller
 
             // Check if class_id changed
             if ($student->class_id != $request->class_id) {
-                // ----- AUTO GENERATE STUDENT ID ----- 
-                $year = date('y'); // e.g., "25" for 2025
-                $prefix = "SW";
-
-                $class = Classes::findOrFail($request->class_id);
-                $className = strtoupper(str_replace(' ', '', $class->name));
-
-                $lastStudent = Student::where('class_id', $request->class_id)
-                    ->orderBy('id', 'desc')
-                    ->first();
-
-                if ($lastStudent && preg_match('/-(\d+)$/', $lastStudent->student_id, $matches)) {
-                    $lastNumber = (int) $matches[1];
-                } else {
-                    $lastNumber = 0;
-                }
-
-                $nextNumber = str_pad($lastNumber + 1, 2, '0', STR_PAD_LEFT);
-
-                $student->student_id = "{$year}-{$prefix}-{$className}-{$nextNumber}";
+                $student->student_id = Student::generateStudentId($request->class_id);
             }
 
             // ----- UPDATE STUDENT ----- 
@@ -2854,23 +2818,7 @@ class AdminController extends Controller
             $student->save();
         } else {
             // Auto generate student ID
-            $year = date('y');
-            $prefix = "SW";
-            $class = Classes::find($waiver->class_id);
-            $className = $class ? strtoupper(str_replace(' ', '', $class->name)) : 'CLASS';
-
-            $lastStudent = Student::where('class_id', $waiver->class_id)
-                ->orderBy('id', 'desc')
-                ->first();
-
-            if ($lastStudent && preg_match('/-(\d+)$/', $lastStudent->student_id, $matches)) {
-                $lastNumber = (int) $matches[1];
-            } else {
-                $lastNumber = 0;
-            }
-
-            $nextNumber = str_pad($lastNumber + 1, 2, '0', STR_PAD_LEFT);
-            $studentId = "{$year}-{$prefix}-{$className}-{$nextNumber}";
+            $studentId = Student::generateStudentId($waiver->class_id);
 
             $student = Student::create([
                 'type' => 'waiver',

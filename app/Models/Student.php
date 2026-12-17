@@ -132,4 +132,41 @@ class Student extends Authenticatable
 
         return 'Not Subscribed';
     }
+
+    /**
+     * Generate a unique, board-aware Student ID (e.g., 26-SW-CBSE-CLASS8-01).
+     */
+    public static function generateStudentId($classId): string
+    {
+        $year = date('y');
+        $prefix = 'SW';
+
+        $class = Classes::with('board')->find($classId);
+        $className = $class ? strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $class->name)) : 'CLASS';
+
+        $boardPart = '';
+        if ($class && $class->board && !empty($class->board->name)) {
+            $boardCode = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $class->board->name));
+            $boardPart = $boardCode !== '' ? "-{$boardCode}" : '';
+        }
+
+        $idPrefix = "{$year}-{$prefix}{$boardPart}-{$className}-";
+
+        $lastStudent = self::where('student_id', 'like', $idPrefix . '%')
+            ->orderBy('id', 'desc')
+            ->first();
+
+        $lastNumber = 0;
+        if ($lastStudent && preg_match('/-(\d+)$/', $lastStudent->student_id, $matches)) {
+            $lastNumber = (int) $matches[1];
+        }
+
+        do {
+            $lastNumber++;
+            $nextNumber = str_pad($lastNumber, 2, '0', STR_PAD_LEFT);
+            $candidate = $idPrefix . $nextNumber;
+        } while (self::where('student_id', $candidate)->exists());
+
+        return $candidate;
+    }
 }

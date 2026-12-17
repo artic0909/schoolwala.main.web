@@ -266,28 +266,7 @@ class StudentController extends Controller
             }
 
             // ----- AUTO GENERATE STUDENT ID -----
-            $year   = date('y'); // last 2 digits of year (e.g., 25 for 2025)
-            $prefix = "SW";
-
-            // Get class name (e.g., "Class 8" → "CLASS8")
-            $class = Classes::findOrFail($request->class_id);
-            $className = strtoupper(str_replace(' ', '', $class->name));
-
-            // Find last student for this class
-            $lastStudent = Student::where('class_id', $request->class_id)
-                ->orderBy('id', 'desc')
-                ->first();
-
-            if ($lastStudent && preg_match('/-(\d+)$/', $lastStudent->student_id, $matches)) {
-                $lastNumber = (int) $matches[1];
-            } else {
-                $lastNumber = 0;
-            }
-
-            // Increment & pad number (01, 02, 03…)
-            $nextNumber = str_pad($lastNumber + 1, 2, '0', STR_PAD_LEFT);
-
-            $studentId = "{$year}-{$prefix}-{$className}-{$nextNumber}";
+            $studentId = Student::generateStudentId($request->class_id);
 
             // ----- CREATE STUDENT -----
             $student = Student::create([
