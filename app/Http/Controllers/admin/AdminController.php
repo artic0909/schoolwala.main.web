@@ -998,10 +998,10 @@ class AdminController extends Controller
             $board->name = $request->name;
             $board->save();
 
-            return redirect()->route('admin.admin-boards')
+            return redirect()->back()
                 ->with('success', 'Board created successfully!');
         } catch (\Exception $e) {
-            return redirect()->route('admin.admin-boards')
+            return redirect()->back()
                 ->with('error', 'Failed to create board: ' . $e->getMessage());
         }
     }
@@ -1017,10 +1017,10 @@ class AdminController extends Controller
             $board->name = $request->name;
             $board->save();
 
-            return redirect()->route('admin.admin-boards')
+            return redirect()->back()
                 ->with('success', 'Board updated successfully!');
         } catch (\Exception $e) {
-            return redirect()->route('admin.admin-boards')
+            return redirect()->back()
                 ->with('error', 'Failed to update board: ' . $e->getMessage());
         }
     }
@@ -1031,10 +1031,10 @@ class AdminController extends Controller
             $board = Board::findOrFail($id);
             $board->delete();
 
-            return redirect()->route('admin.admin-boards')
+            return redirect()->back()
                 ->with('success', 'Board deleted successfully!');
         } catch (\Exception $e) {
-            return redirect()->route('admin.admin-boards')
+            return redirect()->back()
                 ->with('error', 'Failed to delete board: ' . $e->getMessage());
         }
     }
@@ -1100,10 +1100,10 @@ class AdminController extends Controller
             $class->slug = Str::slug($request->name);
             $class->save();
 
-            return redirect()->route('admin.admin-classes')
+            return redirect()->back()
                 ->with('success', 'Class created successfully!');
         } catch (\Exception $e) {
-            return redirect()->route('admin.admin-classes')
+            return redirect()->back()
                 ->with('error', 'Failed to create class: ' . $e->getMessage());
         }
     }
@@ -1138,10 +1138,10 @@ class AdminController extends Controller
             $class->slug = Str::slug($request->name);
             $class->save();
 
-            return redirect()->route('admin.admin-classes')
+            return redirect()->back()
                 ->with('success', 'Class updated successfully!');
         } catch (\Exception $e) {
-            return redirect()->route('admin.admin-classes')
+            return redirect()->back()
                 ->with('error', 'Failed to update class: ' . $e->getMessage());
         }
     }
@@ -1153,10 +1153,10 @@ class AdminController extends Controller
             $class = Classes::findOrFail($id);
             $class->delete();
 
-            return redirect()->route('admin.admin-classes')
+            return redirect()->back()
                 ->with('success', 'Class deleted successfully!');
         } catch (\Exception $e) {
-            return redirect()->route('admin.admin-classes')
+            return redirect()->back()
                 ->with('error', 'Failed to delete class: ' . $e->getMessage());
         }
     }
