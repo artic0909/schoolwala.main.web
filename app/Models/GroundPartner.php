@@ -17,6 +17,13 @@ class GroundPartner extends Model
         'code',
         'mobile',
         'status',
+        'free_flag',
+        'no_of_free_days',
+    ];
+
+    protected $casts = [
+        'free_flag' => 'boolean',
+        'no_of_free_days' => 'integer',
     ];
 
     /**

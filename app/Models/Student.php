@@ -169,4 +169,53 @@ class Student extends Authenticatable
 
         return $candidate;
     }
+
+    /**
+     * Get the end date of GP free trial access if applicable.
+     */
+    public function getGpFreeTrialEndDateAttribute()
+    {
+        $gp = $this->groundPartner;
+        if (!$gp || !$gp->free_flag || (int) $gp->no_of_free_days <= 0 || !$this->created_at) {
+            return null;
+        }
+
+        return $this->created_at->copy()->addDays((int) $gp->no_of_free_days)->endOfDay();
+    }
+
+    /**
+     * Check if student currently has active GP free trial access.
+     */
+    public function hasActiveGpFreeAccess(): bool
+    {
+        $endDate = $this->gp_free_trial_end_date;
+        if (!$endDate) {
+            return false;
+        }
+
+        return now()->lessThanOrEqualTo($endDate);
+    }
+
+    /**
+     * Check if student can access paid content for a given class (waiver, GP free trial, or active subscription).
+     */
+    public function hasClassAccess($classId): bool
+    {
+        if ($this->type === 'waiver') {
+            return true;
+        }
+
+        if ($this->hasActiveGpFreeAccess() && (int) $this->class_id === (int) $classId) {
+            return true;
+        }
+
+        return Subscribers::where('student_id', $this->id)
+            ->where('class_id', $classId)
+            ->where('status', 'active')
+            ->where(function ($q) {
+                $q->whereNull('expiry_date')
+                  ->orWhere('expiry_date', '>=', now());
+            })
+            ->exists();
+    }
 }

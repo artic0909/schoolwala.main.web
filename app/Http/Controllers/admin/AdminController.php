@@ -3094,7 +3094,11 @@ class AdminController extends Controller
                 'code' => 'required|string|max:100|unique:ground_partners,code',
                 'mobile' => 'required|string|max:20',
                 'status' => 'required|string|in:Active,Inactive',
+                'free_flag' => 'nullable|boolean',
+                'no_of_free_days' => 'nullable|integer|min:0|max:3650',
             ]);
+
+            $freeFlag = $request->boolean('free_flag');
 
             GroundPartner::create([
                 'ep_id' => $request->ep_id,
@@ -3102,6 +3106,8 @@ class AdminController extends Controller
                 'code' => trim($request->code),
                 'mobile' => trim($request->mobile),
                 'status' => $request->status,
+                'free_flag' => $freeFlag,
+                'no_of_free_days' => $freeFlag ? (int) ($request->no_of_free_days ?? 0) : 0,
             ]);
 
             return redirect()->route('admin.admin-ground-partners')->with('success', 'Ground Partner added successfully!');
@@ -3119,7 +3125,11 @@ class AdminController extends Controller
                 'code' => ['required', 'string', 'max:100', Rule::unique('ground_partners', 'code')->ignore($id)],
                 'mobile' => 'required|string|max:20',
                 'status' => 'required|string|in:Active,Inactive',
+                'free_flag' => 'nullable|boolean',
+                'no_of_free_days' => 'nullable|integer|min:0|max:3650',
             ]);
+
+            $freeFlag = $request->boolean('free_flag');
 
             $gp = GroundPartner::findOrFail($id);
             $gp->update([
@@ -3128,6 +3138,8 @@ class AdminController extends Controller
                 'code' => trim($request->code),
                 'mobile' => trim($request->mobile),
                 'status' => $request->status,
+                'free_flag' => $freeFlag,
+                'no_of_free_days' => $freeFlag ? (int) ($request->no_of_free_days ?? 0) : 0,
             ]);
 
             return redirect()->route('admin.admin-ground-partners')->with('success', 'Ground Partner updated successfully!');

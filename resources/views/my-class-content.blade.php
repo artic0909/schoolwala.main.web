@@ -122,20 +122,11 @@
 
                         @php
                         $student = Auth::guard('student')->user();
-
-                        // Find subscriber record for this student, class & fees
-                        $subscriber = \App\Models\Subscribers::where('student_id', $student->id)
-                        ->where('class_id', $class->id)
-                        ->where('status', 'active') // Only get active subscriptions
-                        ->where(function($q) {
-                            $q->whereNull('expiry_date')
-                              ->orWhere('expiry_date', '>=', now());
-                        })
-                        ->first();
+                        $hasAccess = $student->hasClassAccess($class->id);
                         @endphp
 
-                        @if($student->type === 'waiver')
-                        {{-- Case 1: Waiver student --}}
+                        @if($hasAccess)
+                        {{-- Unlocked: Waiver, GP Free Trial, or Active Subscription --}}
                         <a
                             href="{{ route('student.my-chapter-videos', [
             'classId' => $class->id,
@@ -147,21 +138,8 @@
                             <i class="fas fa-play"></i>
                         </a>
 
-                        @elseif($student->type === 'regular' && $subscriber && $subscriber->status === 'active')
-                        {{-- Case 2: Regular student with active subscription --}}
-                        <a
-                            href="{{ route('student.my-chapter-videos', [
-            'classId' => $class->id,
-            'subjectId' => $subject->id,
-            'chapterId' => $chapter->id
-        ]) }}"
-                            class="play-btn"
-                            style="text-decoration: none">
-                            <i class="fas fa-play"></i>
-                        </a>
-
-                        @elseif($student->type === 'regular' && (!$subscriber || $subscriber->status === 'inactive'))
-                        {{-- Case 3 & 4: Regular student with no subscription or inactive subscription --}}
+                        @else
+                        {{-- Locked: Regular student with no active subscription or free trial --}}
                         <a
                             href="{{ route('student.my-payment', [
             'classId' => $class->id,

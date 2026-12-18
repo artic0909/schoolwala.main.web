@@ -225,6 +225,7 @@
                 <th>Mobile</th>
                 <th>Executive Partner (EP)</th>
                 <th class="text-center">Students</th>
+                <th>Free Trial</th>
                 <th>Status</th>
                 <th>Created At</th>
                 <th style="width: 170px;" class="text-center">Actions</th>
@@ -260,6 +261,15 @@
                   <a href="{{ route('admin.admin-ground-partner.view', $gp->id) }}" class="badge bg-label-primary fs-6 text-decoration-none" title="View Students">
                     <i class="bx bx-user me-1"></i>{{ $gp->students_count ?? 0 }}
                   </a>
+                </td>
+                <td>
+                  @if($gp->free_flag)
+                    <span class="badge bg-label-success">
+                      Free ({{ $gp->no_of_free_days }} {{ \Illuminate\Support\Str::plural('day', $gp->no_of_free_days) }})
+                    </span>
+                  @else
+                    <span class="badge bg-label-secondary">No</span>
+                  @endif
                 </td>
                 <td>
                   @if ($gp->status === 'Active')
@@ -395,6 +405,23 @@
             <option value="Inactive">Inactive</option>
           </select>
         </div>
+
+        <div class="row g-2 align-items-center">
+          <div class="col-6 mb-3">
+            <label class="form-label d-block">Free Access</label>
+            <div class="form-check mt-2">
+              <input type="hidden" name="free_flag" value="0" />
+              <input class="form-check-input" type="checkbox" name="free_flag" value="1" id="addFreeFlag" />
+              <label class="form-check-label" for="addFreeFlag">
+                Enable Free Trial
+              </label>
+            </div>
+          </div>
+          <div class="col-6 mb-3">
+            <label class="form-label">No. of Free Days</label>
+            <input type="number" name="no_of_free_days" class="form-control" min="0" value="0" placeholder="e.g. 7" />
+          </div>
+        </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
@@ -468,6 +495,23 @@
             <option value="Active" {{ $gp->status === 'Active' ? 'selected' : '' }}>Active</option>
             <option value="Inactive" {{ $gp->status === 'Inactive' ? 'selected' : '' }}>Inactive</option>
           </select>
+        </div>
+
+        <div class="row g-2 align-items-center">
+          <div class="col-6 mb-3">
+            <label class="form-label d-block">Free Access</label>
+            <div class="form-check mt-2">
+              <input type="hidden" name="free_flag" value="0" />
+              <input class="form-check-input" type="checkbox" name="free_flag" value="1" id="editFreeFlag{{ $gp->id }}" {{ $gp->free_flag ? 'checked' : '' }} />
+              <label class="form-check-label" for="editFreeFlag{{ $gp->id }}">
+                Enable Free Trial
+              </label>
+            </div>
+          </div>
+          <div class="col-6 mb-3">
+            <label class="form-label">No. of Free Days</label>
+            <input type="number" name="no_of_free_days" class="form-control" min="0" value="{{ $gp->no_of_free_days ?? 0 }}" placeholder="e.g. 7" />
+          </div>
         </div>
       </div>
       <div class="modal-footer">

@@ -1002,20 +1002,9 @@ class StudentController extends Controller
         $student = auth()->guard('student')->user();
         
         // Authorization Check
-        if ($student->type !== 'waiver') {
-            $hasActiveSub = \App\Models\Subscribers::where('student_id', $student->id)
-                ->where('class_id', $classId)
-                ->where('status', 'active')
-                ->where(function($q) {
-                    $q->whereNull('expiry_date')
-                      ->orWhere('expiry_date', '>=', now());
-                })
-                ->exists();
-
-            if (!$hasActiveSub) {
-                return redirect()->route('student.my-payment', ['classId' => $classId, 'subjectId' => $subjectId, 'chapterId' => $chapterId])
-                                 ->with('error', 'You need an active subscription to access this content.');
-            }
+        if (!$student->hasClassAccess($classId)) {
+            return redirect()->route('student.my-payment', ['classId' => $classId, 'subjectId' => $subjectId, 'chapterId' => $chapterId])
+                             ->with('error', 'You need an active subscription to access this content.');
         }
 
         $studentId = $student->id;
@@ -1045,20 +1034,9 @@ class StudentController extends Controller
         $student = auth()->guard('student')->user();
         
         // Authorization Check
-        if ($student->type !== 'waiver') {
-            $hasActiveSub = \App\Models\Subscribers::where('student_id', $student->id)
-                ->where('class_id', $classId)
-                ->where('status', 'active')
-                ->where(function($q) {
-                    $q->whereNull('expiry_date')
-                      ->orWhere('expiry_date', '>=', now());
-                })
-                ->exists();
-
-            if (!$hasActiveSub) {
-                return redirect()->route('student.my-payment', ['classId' => $classId, 'subjectId' => $subjectId, 'chapterId' => $chapterId])
-                                 ->with('error', 'You need an active subscription to access this content.');
-            }
+        if (!$student->hasClassAccess($classId)) {
+            return redirect()->route('student.my-payment', ['classId' => $classId, 'subjectId' => $subjectId, 'chapterId' => $chapterId])
+                             ->with('error', 'You need an active subscription to access this content.');
         }
 
         $studentId = $student->id;
@@ -1076,20 +1054,9 @@ class StudentController extends Controller
         $student = auth()->guard('student')->user(); // Get logged-in student via student guard
 
         // Authorization Check
-        if ($student->type !== 'waiver') {
-            $hasActiveSub = \App\Models\Subscribers::where('student_id', $student->id)
-                ->where('class_id', $classId)
-                ->where('status', 'active')
-                ->where(function($q) {
-                    $q->whereNull('expiry_date')
-                      ->orWhere('expiry_date', '>=', now());
-                })
-                ->exists();
-
-            if (!$hasActiveSub) {
-                return redirect()->route('student.my-payment', ['classId' => $classId, 'subjectId' => $subjectId, 'chapterId' => $chapterId])
-                                 ->with('error', 'You need an active subscription to access this content.');
-            }
+        if (!$student->hasClassAccess($classId)) {
+            return redirect()->route('student.my-payment', ['classId' => $classId, 'subjectId' => $subjectId, 'chapterId' => $chapterId])
+                             ->with('error', 'You need an active subscription to access this content.');
         }
         
         $studentId = $student->id;
@@ -1159,20 +1126,9 @@ class StudentController extends Controller
         $student = auth()->guard('student')->user();
 
         // Authorization Check
-        if ($student->type !== 'waiver') {
-            $hasActiveSub = \App\Models\Subscribers::where('student_id', $student->id)
-                ->where('class_id', $classId)
-                ->where('status', 'active')
-                ->where(function($q) {
-                    $q->whereNull('expiry_date')
-                      ->orWhere('expiry_date', '>=', now());
-                })
-                ->exists();
-
-            if (!$hasActiveSub) {
-                return redirect()->route('student.my-payment', ['classId' => $classId, 'subjectId' => $subjectId, 'chapterId' => $chapterId])
-                                 ->with('error', 'You need an active subscription to access this content.');
-            }
+        if (!$student->hasClassAccess($classId)) {
+            return redirect()->route('student.my-payment', ['classId' => $classId, 'subjectId' => $subjectId, 'chapterId' => $chapterId])
+                             ->with('error', 'You need an active subscription to access this content.');
         }
 
         $studentId = $student->id;

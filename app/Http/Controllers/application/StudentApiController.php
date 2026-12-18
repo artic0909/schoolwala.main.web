@@ -35,18 +35,11 @@ class StudentApiController extends AppController
     private function hasActiveSubscription($studentId, $classId)
     {
         $student = Student::find($studentId);
-        if ($student && $student->type === 'waiver') {
-            return true;
+        if (!$student) {
+            return false;
         }
 
-        return Subscribers::where('student_id', $studentId)
-            ->where('class_id', $classId)
-            ->where('status', 'active') // Strict status check
-            ->where(function ($q) {
-                $q->whereNull('expiry_date')
-                  ->orWhere('expiry_date', '>=', now());
-            })
-            ->exists();
+        return $student->hasClassAccess($classId);
     }
 
     // ===============================================================================================
