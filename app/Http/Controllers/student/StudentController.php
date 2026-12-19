@@ -19,10 +19,12 @@ use App\Models\ContactUs;
 use App\Models\Faculty;
 use App\Models\FAQ;
 use App\Models\Feedback;
+use App\Models\Fees;
 use App\Models\PasswordReset;
 use App\Models\Story;
 use App\Models\Referral;
 use App\Models\Student;
+use App\Models\StudentClassHistory;
 use App\Models\StudentProfile;
 use App\Models\StudentTest;
 use App\Models\Subject;
@@ -37,6 +39,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Carbon;
 
@@ -324,9 +327,120 @@ class StudentController extends Controller
 
         $interests = $profile->interest_in ? json_decode($profile->interest_in, true) : [];
 
-        $transactions = Transaction::where('student_id', $studentId)->with('class')->orderBy('created_at', 'desc')->get();
+        $transactions = Transaction::where('student_id', $studentId)->with('class.board')->orderBy('created_at', 'desc')->get();
 
-        return view('my-profile', compact('profile', 'class', 'interests', 'transactions'));
+        $boards = Board::orderBy('name')->get();
+        $allClasses = Classes::with('board')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('classes.*')
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
+
+        $classHistories = $student->classHistories()->with('class.board')->get();
+
+        return view('my-profile', compact('profile', 'class', 'interests', 'transactions', 'boards', 'allClasses', 'classHistories'));
+    }
+
+    public function promoteClass(Request $request)
+    {
+        $request->validate([
+            'class_id' => 'required|integer|exists:classes,id',
+        ]);
+
+        $student = auth()->guard('student')->user();
+        $newClassId = (int) $request->class_id;
+
+        if ($newClassId === (int) $student->class_id) {
+            return redirect()->back()->with('error', 'You are already enrolled in this class.');
+        }
+
+        $newClass = Classes::with('board')->findOrFail($newClassId);
+
+        DB::transaction(function () use ($student, $newClassId) {
+            // 1. Archive current class & roll number
+            StudentClassHistory::create([
+                'student_id' => $student->id,
+                'class_id' => $student->class_id,
+                'roll_number' => $student->student_id,
+                'account_type' => $student->type ?? 'regular',
+                'promoted_at' => now(),
+            ]);
+
+            // 2. Update student to new class with new board-aware student_id
+            $student->class_id = $newClassId;
+            $student->student_id = Student::generateStudentId($newClassId);
+            $student->save();
+
+            // 3. If waiver student, also ensure active waiver subscription record exists for the new class
+            if ($student->type === 'waiver') {
+                $fees = Fees::where('class_id', $newClassId)->first() ?? Fees::first();
+                if ($fees) {
+                    Subscribers::updateOrCreate(
+                        [
+                            'student_id' => $student->id,
+                            'class_id' => $newClassId,
+                        ],
+                        [
+                            'fees_id' => $fees->id,
+                            'subscription_type' => 'waiver',
+                            'payment_mode' => 'waiver',
+                            'amount' => 0,
+                            'status' => 'active',
+                            'subscription_date' => now()->toDateString(),
+                            'expiry_date' => null,
+                        ]
+                    );
+                }
+            }
+        });
+
+        $boardLabel = $newClass->board ? ' (' . $newClass->board->name . ')' : '';
+        return redirect()->route('student.student-profile')
+            ->with('success', "Promoted to {$newClass->name}{$boardLabel}! Your new Student ID is {$student->student_id}.");
+    }
+
+    public function switchClass($historyId)
+    {
+        $student = auth()->guard('student')->user();
+
+        $history = StudentClassHistory::where('id', $historyId)
+            ->where('student_id', $student->id)
+            ->with('class.board')
+            ->firstOrFail();
+
+        $targetClassId = $history->class_id;
+        $targetRollNumber = $history->roll_number;
+
+        if ((int) $targetClassId === (int) $student->class_id) {
+            return redirect()->back()->with('info', 'You are already in this class.');
+        }
+
+        DB::transaction(function () use ($student, $history, $targetClassId, $targetRollNumber) {
+            $oldActiveClassId = $student->class_id;
+            $oldActiveRollNumber = $student->student_id;
+
+            // Swap current active class into the history record
+            $history->update([
+                'class_id' => $oldActiveClassId,
+                'roll_number' => $oldActiveRollNumber,
+                'account_type' => $student->type ?? 'regular',
+                'promoted_at' => now(),
+            ]);
+
+            // Restore target class & its original roll number on student
+            $student->class_id = $targetClassId;
+            $student->student_id = $targetRollNumber;
+            $student->save();
+        });
+
+        $targetClass = $history->class;
+        $boardLabel = ($targetClass && $targetClass->board) ? ' (' . $targetClass->board->name . ')' : '';
+        $className = $targetClass ? $targetClass->name : 'selected class';
+
+        return redirect()->route('student.student-profile')
+            ->with('success', "Switched back to {$className}{$boardLabel} (ID: {$targetRollNumber}).");
     }
 
     public function studentProfileUpdateView()

@@ -94,6 +94,11 @@ class Student extends Authenticatable
         return $this->hasMany(GpReferral::class, 'student_id');
     }
 
+    public function classHistories()
+    {
+        return $this->hasMany(StudentClassHistory::class, 'student_id')->orderBy('id', 'desc');
+    }
+
     public function getPaymentStatusAttribute(): string
     {
         if ($this->type === 'waiver') {

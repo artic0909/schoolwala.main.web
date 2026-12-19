@@ -90,6 +90,8 @@ Route::prefix('student')->group(function () {
         Route::post('/my-profile-update', [StudentController::class, 'studentProfileNameUpdate'])->name('student.profile-name.update');
         Route::post('/my-profile-update/interest/{studentId}', [StudentController::class, 'studentProfileInterestUpdate'])->name('student.profile-interest.update');
         Route::post('/my-profile-update/password', [StudentController::class, 'studentProfilePasswordUpdate'])->name('student.profile-password.update');
+        Route::post('/promote-class', [StudentController::class, 'promoteClass'])->name('student.promote-class');
+        Route::post('/switch-class/{historyId}', [StudentController::class, 'switchClass'])->name('student.switch-class');
 
 
         // School Tuition Page

@@ -511,6 +511,9 @@
                 <a href="{{ route('student.my-class') }}" class="sp-btn sp-btn-primary">
                     <i class="fas fa-book-open"></i> Go to My Class
                 </a>
+                <button type="button" id="openPromoteModalBtn" class="sp-btn" style="border-color: #198754; color: #198754; background: #f0fdf4;">
+                    <i class="fas fa-arrow-up-right-dots"></i> Promote Me to Another Class
+                </button>
                 <a href="{{ route('student.student-profile.update.view') }}" class="sp-btn">
                     <i class="fas fa-edit"></i> Update Profile
                 </a>
@@ -575,6 +578,56 @@
                 </div>
             </div>
 
+            <!-- Academic History (Past Classes) -->
+            @if(isset($classHistories) && $classHistories->isNotEmpty())
+            <div class="sp-card">
+                <div class="sp-card-head">
+                    <h2>Academic History (Past Classes)</h2>
+                </div>
+
+                <div class="sp-table-wrap">
+                    <table class="sp-table">
+                        <thead>
+                            <tr>
+                                <th>Class</th>
+                                <th>Board</th>
+                                <th>Previous Roll / ID</th>
+                                <th>Account Type</th>
+                                <th>Promoted On</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($classHistories as $history)
+                                <tr>
+                                    <td><strong>{{ $history->class->name ?? 'N/A' }}</strong></td>
+                                    <td>{{ $history->class && $history->class->board ? $history->class->board->name : '-' }}</td>
+                                    <td><code>{{ $history->roll_number }}</code></td>
+                                    <td>
+                                        <span class="tx-badge {{ $history->account_type === 'waiver' ? 'success' : 'pending' }}">
+                                            {{ ucfirst($history->account_type) }}
+                                        </span>
+                                    </td>
+                                    <td>{{ $history->promoted_at ? $history->promoted_at->format('d M Y') : '-' }}</td>
+                                    <td>
+                                        <button
+                                            type="button"
+                                            class="sp-btn open-switch-modal-btn"
+                                            data-action="{{ route('student.switch-class', $history->id) }}"
+                                            data-class-name="{{ $history->class->name ?? 'N/A' }}{{ ($history->class && $history->class->board) ? ' (' . $history->class->board->name . ')' : '' }}"
+                                            data-roll="{{ $history->roll_number }}"
+                                            style="padding: 5px 12px; font-size: 0.78rem; width: auto; border-color: #2563eb; color: #2563eb;">
+                                            <i class="fas fa-exchange-alt"></i> Switch Class
+                                        </button>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            @endif
+
             <!-- Transaction History -->
             <div class="sp-card">
                 <div class="sp-card-head">
@@ -630,5 +683,236 @@
         </main>
     </div>
 </div>
+
+<!-- Promote Class Modal -->
+<style>
+    .promote-modal-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
+        backdrop-filter: blur(3px);
+        z-index: 9998;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+    .promote-modal-backdrop.open {
+        display: flex;
+    }
+    .promote-modal-box {
+        background: #ffffff;
+        border-radius: 20px;
+        max-width: 500px;
+        width: 100%;
+        padding: 26px 28px;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+        font-family: 'Inter', system-ui, sans-serif;
+    }
+    .promote-modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 14px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .promote-modal-head h3 {
+        font-family: 'Baloo 2', cursive;
+        font-size: 1.45rem;
+        font-weight: 800;
+        color: #111827;
+        margin: 0;
+    }
+    .promote-modal-close {
+        background: #f3f4f6;
+        border: none;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        font-size: 1.2rem;
+        color: #4b5563;
+        cursor: pointer;
+    }
+    .promote-info-note {
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        color: #166534;
+        padding: 11px 14px;
+        border-radius: 12px;
+        font-size: 0.84rem;
+        line-height: 1.5;
+        margin-bottom: 18px;
+    }
+    .promote-field {
+        margin-bottom: 14px;
+    }
+    .promote-field label {
+        display: block;
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 6px;
+    }
+    .promote-field select {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1.5px solid #e5e7eb;
+        font-size: 0.92rem;
+    }
+    .promote-modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 20px;
+    }
+</style>
+
+<div class="promote-modal-backdrop" id="promoteClassModal">
+    <div class="promote-modal-box">
+        <div class="promote-modal-head">
+            <h3>Promote to Another Class</h3>
+            <button type="button" class="promote-modal-close" id="closePromoteModalBtn">&times;</button>
+        </div>
+
+        <div class="promote-info-note">
+            Your current class (<strong>{{ $class->name }}</strong>), Roll ID (<strong>{{ $student->student_id }}</strong>), payment history, and practice test scores will remain safely saved in your Academic History.
+            @if($student->type === 'waiver')
+                <br><strong>Waiver Account:</strong> Your free waiver access will automatically continue in your new class.
+            @endif
+        </div>
+
+        <form action="{{ route('student.promote-class') }}" method="POST">
+            @csrf
+
+            <div class="promote-field">
+                <label for="promote_board_id">Select Board</label>
+                <select id="promote_board_id">
+                    <option value="">All Boards</option>
+                    @foreach($boards as $board)
+                        <option value="{{ $board->id }}" {{ ($class->board_id == $board->id) ? 'selected' : '' }}>
+                            {{ $board->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="promote-field">
+                <label for="promote_class_id">Select New Class <span style="color:#dc3545;">*</span></label>
+                <select name="class_id" id="promote_class_id" required>
+                    <option value="">Choose New Class</option>
+                    @foreach($allClasses as $c)
+                        @if((int) $c->id !== (int) $student->class_id)
+                            <option value="{{ $c->id }}" data-board-id="{{ $c->board_id ?? 'none' }}">
+                                {{ $c->name }}{{ $c->board ? ' (' . $c->board->name . ')' : '' }}
+                            </option>
+                        @endif
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="promote-modal-actions">
+                <button type="button" class="sp-btn" style="width: auto;" id="cancelPromoteModalBtn">Cancel</button>
+                <button type="submit" class="sp-btn sp-btn-primary" style="width: auto;">
+                    <i class="fas fa-check"></i> Confirm Promotion
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Switch Class Confirmation Modal -->
+<div class="promote-modal-backdrop" id="switchClassModal">
+    <div class="promote-modal-box">
+        <div class="promote-modal-head">
+            <h3>Switch Class Confirmation</h3>
+            <button type="button" class="promote-modal-close" id="closeSwitchModalBtn">&times;</button>
+        </div>
+
+        <div class="promote-info-note" style="background: #eff6ff; border-color: #bfdbfe; color: #1e40af;">
+            Are you sure you want to switch to <strong id="switchTargetClassName"></strong> (ID: <strong id="switchTargetRoll"></strong>)?
+            <br><br>
+            Your current class (<strong>{{ $class->name }}</strong>, ID: <strong>{{ $student->student_id }}</strong>) will be safely saved in Academic History so you can switch back anytime.
+        </div>
+
+        <form id="switchClassForm" action="" method="POST">
+            @csrf
+            <div class="promote-modal-actions">
+                <button type="button" class="sp-btn" style="width: auto;" id="cancelSwitchModalBtn">Cancel</button>
+                <button type="submit" class="sp-btn sp-btn-primary" style="width: auto; background: linear-gradient(135deg, #2563eb, #1d4ed8); box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);">
+                    <i class="fas fa-exchange-alt"></i> Confirm Switch
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const modal = document.getElementById('promoteClassModal');
+    const openBtn = document.getElementById('openPromoteModalBtn');
+    const closeBtn = document.getElementById('closePromoteModalBtn');
+    const cancelBtn = document.getElementById('cancelPromoteModalBtn');
+    const boardSelect = document.getElementById('promote_board_id');
+    const classSelect = document.getElementById('promote_class_id');
+
+    if (openBtn && modal) {
+        openBtn.addEventListener('click', () => modal.classList.add('open'));
+    }
+    [closeBtn, cancelBtn].forEach(btn => {
+        if (btn && modal) btn.addEventListener('click', () => modal.classList.remove('open'));
+    });
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.classList.remove('open');
+        });
+    }
+
+    if (boardSelect && classSelect) {
+        function filterPromoteClasses() {
+            const selectedBoard = boardSelect.value;
+            Array.from(classSelect.querySelectorAll('option[data-board-id]')).forEach(opt => {
+                const match = !selectedBoard || opt.getAttribute('data-board-id') === selectedBoard;
+                opt.hidden = !match;
+                opt.disabled = !match;
+            });
+            const current = classSelect.options[classSelect.selectedIndex];
+            if (current && current.hasAttribute('data-board-id') && current.disabled) {
+                classSelect.value = '';
+            }
+        }
+        filterPromoteClasses();
+        boardSelect.addEventListener('change', filterPromoteClasses);
+    }
+
+    // Switch Class Confirmation Modal
+    const switchModal = document.getElementById('switchClassModal');
+    const switchForm = document.getElementById('switchClassForm');
+    const switchTargetClassName = document.getElementById('switchTargetClassName');
+    const switchTargetRoll = document.getElementById('switchTargetRoll');
+    const closeSwitchBtn = document.getElementById('closeSwitchModalBtn');
+    const cancelSwitchBtn = document.getElementById('cancelSwitchModalBtn');
+
+    document.querySelectorAll('.open-switch-modal-btn').forEach(btn => {
+        btn.addEventListener('click', function () {
+            if (!switchModal || !switchForm) return;
+            switchForm.setAttribute('action', this.getAttribute('data-action'));
+            switchTargetClassName.textContent = this.getAttribute('data-class-name');
+            switchTargetRoll.textContent = this.getAttribute('data-roll');
+            switchModal.classList.add('open');
+        });
+    });
+
+    [closeSwitchBtn, cancelSwitchBtn].forEach(btn => {
+        if (btn && switchModal) btn.addEventListener('click', () => switchModal.classList.remove('open'));
+    });
+    if (switchModal) {
+        switchModal.addEventListener('click', (e) => {
+            if (e.target === switchModal) switchModal.classList.remove('open');
+        });
+    }
+});
+</script>
 
 @endsection
