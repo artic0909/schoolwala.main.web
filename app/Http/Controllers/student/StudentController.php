@@ -1184,6 +1184,7 @@ class StudentController extends Controller
         $questions = is_string($video->questions)
             ? json_decode($video->questions, true)
             : $video->questions;
+        $questions = is_array($questions) ? $questions : [];
 
         $answers = is_string($video->answers)
             ? json_decode($video->answers, true)
@@ -1192,23 +1193,27 @@ class StudentController extends Controller
         $correctAnswers = is_string($video->correct_answers)
             ? json_decode($video->correct_answers, true)
             : $video->correct_answers;
+        $correctAnswers = is_array($correctAnswers) ? $correctAnswers : [];
 
-        // Handle cases where answers may be comma-separated strings
+        // Handle cases where answers may be comma-separated strings or null
         if (!is_array($answers)) {
-            $answers = array_map('trim', explode(',', $answers));
+            $answers = !empty($answers) ? array_map('trim', explode(',', $answers)) : [];
         }
 
         // Normalize each question’s answers to arrays
         foreach ($answers as &$ans) {
             if (is_string($ans)) {
                 $decoded = json_decode($ans, true);
-                if (json_last_error() === JSON_ERROR_NONE) {
+                if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
                     $ans = $decoded;
                 } else {
                     $ans = array_map('trim', explode(',', $ans));
                 }
+            } elseif (!is_array($ans)) {
+                $ans = [];
             }
         }
+        unset($ans);
 
         // Fetch already submitted test for this student & video
         $submittedTest = \App\Models\StudentTest::where('student_id', $studentId)
@@ -1256,6 +1261,7 @@ class StudentController extends Controller
         $questions = is_string($video->questions)
             ? json_decode($video->questions, true)
             : $video->questions;
+        $questions = is_array($questions) ? $questions : [];
 
         $answers = is_string($video->answers)
             ? json_decode($video->answers, true)
@@ -1264,23 +1270,27 @@ class StudentController extends Controller
         $correctAnswers = is_string($video->correct_answers)
             ? json_decode($video->correct_answers, true)
             : $video->correct_answers;
+        $correctAnswers = is_array($correctAnswers) ? $correctAnswers : [];
 
-        // Handle cases where answers may be comma-separated strings
+        // Handle cases where answers may be comma-separated strings or null
         if (!is_array($answers)) {
-            $answers = array_map('trim', explode(',', $answers));
+            $answers = !empty($answers) ? array_map('trim', explode(',', $answers)) : [];
         }
 
         // Normalize each question’s answers to arrays
         foreach ($answers as &$ans) {
             if (is_string($ans)) {
                 $decoded = json_decode($ans, true);
-                if (json_last_error() === JSON_ERROR_NONE) {
+                if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
                     $ans = $decoded;
                 } else {
                     $ans = array_map('trim', explode(',', $ans));
                 }
+            } elseif (!is_array($ans)) {
+                $ans = [];
             }
         }
+        unset($ans);
 
         // Fetch already submitted test for this student & video
         $submittedTest = \App\Models\StudentTest::where('student_id', $studentId)

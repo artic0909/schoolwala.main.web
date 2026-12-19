@@ -67,7 +67,7 @@
 
     <!-- Questions -->
     <div class="questions-container">
-      @foreach ($questions as $index => $question)
+      @forelse ($questions as $index => $question)
       <div class="question mb-4">
         <div class="question-header">
           <div class="question-number">{{ $loop->iteration }}</div>
@@ -91,11 +91,17 @@
           @endforeach
         </div>
       </div>
-      @endforeach
+      @empty
+      <div class="question mb-4" style="text-align: center; padding: 36px 20px;">
+        <p style="font-size: 1.05rem; color: #6b7280; margin: 0;">
+          No practice questions have been added for this video yet.
+        </p>
+      </div>
+      @endforelse
     </div>
 
     <!-- Submit Button -->
-    @if ($submittedTest === null)
+    @if ($submittedTest === null && count($questions) > 0)
     <div class="submit-section">
       <button type="submit" class="btn-submit" id="submitTest">Submit Test</button>
     </div>
