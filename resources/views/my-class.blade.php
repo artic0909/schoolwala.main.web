@@ -27,17 +27,6 @@
     </div>
 </div>
 
-<!-- Hero Section -->
-<div class="container">
-    <div class="curriculum-hero">
-        <h1>Designed for <span>Every Student</span></h1>
-        <p>
-            Comprehensive curriculum aligned with WBBSE, CBSE, ICSE, and State
-            Boards. Engaging content designed to make learning fun and effective
-            for students from Class 5 to Class 10.
-        </p>
-    </div>
-</div>
 
 <!-- Class Navigation -->
 <div class="container">
@@ -122,102 +111,6 @@
         </div>
     </div>
 </section>
-
-<!-- Curriculum Details -->
-<div class="container">
-    <div class="curriculum-details">
-        <div class="detail-header">
-            <h2>How Our Curriculum Works</h2>
-            <p>
-                Our structured approach ensures students build strong foundations
-                and develop critical thinking skills
-            </p>
-        </div>
-        <div class="detail-grid">
-            <div class="detail-card">
-                <div class="detail-icon">
-                    <span>📚</span>
-                </div>
-                <h3 class="detail-title">Structured Learning Path</h3>
-                <p class="detail-content">
-                    Our curriculum is divided into levels and modules that
-                    progressively build concepts from basic to advanced.
-                </p>
-            </div>
-
-            <div class="detail-card">
-                <div class="detail-icon">
-                    <span>🎬</span>
-                </div>
-                <h3 class="detail-title">Animated Video Lessons</h3>
-                <p class="detail-content">
-                    Complex concepts broken down into bite-sized, engaging animated
-                    videos for better understanding.
-                </p>
-            </div>
-
-            <div class="detail-card">
-                <div class="detail-icon">
-                    <span>🧩</span>
-                </div>
-                <h3 class="detail-title">Practice & Assessments</h3>
-                <p class="detail-content">
-                    Regular practice problems and assessments to reinforce learning
-                    and track progress.
-                </p>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Key Features -->
-<div class="container">
-    <div class="key-features">
-        <h2 class="section-title">Why Choose Schoolwala?</h2>
-        <div class="features-grid">
-            <div class="feature-card">
-                <div class="feature-icon">
-                    <i class="fas fa-graduation-cap"></i>
-                </div>
-                <h3 class="feature-title">Expert Educators</h3>
-                <p class="feature-description">
-                    Content created by subject matter experts with teaching
-                    experience.
-                </p>
-            </div>
-
-            <div class="feature-card">
-                <div class="feature-icon">
-                    <i class="fas fa-mobile-alt"></i>
-                </div>
-                <h3 class="feature-title">Learn Anywhere</h3>
-                <p class="feature-description">
-                    Access courses on mobile, tablet, or desktop at your convenience.
-                </p>
-            </div>
-
-            <div class="feature-card">
-                <div class="feature-icon">
-                    <i class="fas fa-gamepad"></i>
-                </div>
-                <h3 class="feature-title">Gamified Learning</h3>
-                <p class="feature-description">
-                    Interactive games and quizzes to make learning fun and engaging.
-                </p>
-            </div>
-
-            <div class="feature-card">
-                <div class="feature-icon">
-                    <i class="fas fa-chart-line"></i>
-                </div>
-                <h3 class="feature-title">Progress Tracking</h3>
-                <p class="feature-description">
-                    Detailed reports to track your child's progress and performance.
-                </p>
-            </div>
-        </div>
-    </div>
-</div>
 
 <!-- FAQ -->
 <section id="faq" class="faq">
