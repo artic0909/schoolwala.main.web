@@ -133,10 +133,6 @@
                             <i class="fas fa-pencil-alt"></i> Test Result
                         </a>
                         @endif
-
-                        <a href="#" class="action-btn btn-completed">
-                            <i class="fas fa-check-circle"></i> Mark as Completed
-                        </a>
                     </div>
                 </div>
             </div>
@@ -161,67 +157,5 @@
         </div>
     </div> -->
 </div>
-
-
-
-
-<script>
-    // Mark as completed functionality
-    const completeButtons = document.querySelectorAll(".btn-completed");
-
-    completeButtons.forEach((button) => {
-        button.addEventListener("click", function(e) {
-            e.preventDefault();
-            const videoCard = this.closest(".video-card");
-            const videoTitle =
-                videoCard.querySelector(".video-title").textContent;
-
-            // Toggle completed state
-            if (this.innerHTML.includes("Mark as Completed")) {
-                this.innerHTML = '<i class="fas fa-check-circle"></i> Completed!';
-                this.style.background = "rgba(126, 246, 181, 0.3)";
-                this.style.color = "#22c55e";
-                videoCard.style.borderLeft = "4px solid #22c55e";
-            } else {
-                this.innerHTML =
-                    '<i class="fas fa-check-circle"></i> Mark as Completed';
-                this.style.background = "rgba(255, 138, 0, 0.1)";
-                this.style.color = "var(--accent)";
-                videoCard.style.borderLeft = "none";
-            }
-
-            // Update progress bar
-            updateProgress();
-        });
-    });
-
-    // Update progress bar based on completed videos
-    function updateProgress() {
-        const completedVideos = document.querySelectorAll(
-            '.btn-completed:not([style*="background: rgba(255, 138, 0, 0.1)"])'
-        ).length;
-        const totalVideos = document.querySelectorAll(".btn-completed").length;
-        const percentage = Math.round((completedVideos / totalVideos) * 100);
-
-        document.querySelector(
-            ".progress-percent"
-        ).textContent = `${percentage}%`;
-        document.querySelector(".progress-fill").style.width = `${percentage}%`;
-        document.querySelector(".progress-stats").innerHTML = `
-        <div>${completedVideos} of ${totalVideos} videos completed</div>
-        <div>${Math.round(completedVideos / 2)} of ${Math.round(
-          totalVideos / 2
-        )} activities done</div>
-      `;
-    }
-
-    // Animate progress bar on page load
-    document.addEventListener("DOMContentLoaded", () => {
-        const progressFill = document.querySelector(".progress-fill");
-        setTimeout(() => {
-            progressFill.style.width = "45%";
-        }, 500);
-    });
-</script>
 
 @endsection
