@@ -523,6 +523,11 @@ class StudentApiController extends AppController
             ->orderBy('created_at', 'desc')
             ->first();
 
+        $hasGpFreeTrial = $student->hasActiveGpFreeAccess();
+        $gpFreeTrialEndDate = $student->gp_free_trial_end_date
+            ? $student->gp_free_trial_end_date->format('d M Y')
+            : null;
+
         return $this->sendResponse([
             'class' => [
                 'id' => $class->id,
@@ -534,6 +539,8 @@ class StudentApiController extends AppController
                 'qrimage_url' => $fees->qrimage_url,
             ],
             'is_waiver' => $student->type === 'waiver',
+            'has_gp_free_trial' => $hasGpFreeTrial,
+            'gp_free_trial_end_date' => $gpFreeTrialEndDate,
             'has_active_subscription' => $hasSubscription,
             'current_subscription' => $currentSubscription,
             'latest_transaction' => $latestTransaction,
