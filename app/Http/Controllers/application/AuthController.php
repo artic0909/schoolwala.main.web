@@ -81,7 +81,7 @@ class AuthController extends AppController
         }
 
         $token = $student->createToken('auth_token')->plainTextToken;
-        $student->load('studentClass.board', 'groundPartner');
+        $student->load('classes.board', 'groundPartner');
         $hasGpFreeTrial = $student->hasActiveGpFreeAccess();
         $gpFreeTrialEndDate = $student->gp_free_trial_end_date
             ? $student->gp_free_trial_end_date->format('d M Y')
@@ -113,7 +113,7 @@ class AuthController extends AppController
         }
 
         $token = $student->createToken('auth_token')->plainTextToken;
-        $student->load('studentClass.board', 'groundPartner');
+        $student->load('classes.board', 'groundPartner');
         $hasGpFreeTrial = $student->hasActiveGpFreeAccess();
         $gpFreeTrialEndDate = $student->gp_free_trial_end_date
             ? $student->gp_free_trial_end_date->format('d M Y')
