@@ -54,6 +54,8 @@ Route::group(['middleware' => ['auth:sanctum']], function () {
     Route::prefix('student')->group(function () {
         Route::get('/profile', [StudentApiController::class, 'getProfile']);
         Route::post('/profile/update', [StudentApiController::class, 'updateProfile']);
+        Route::post('/promote-class', [StudentApiController::class, 'promoteClass']);
+        Route::post('/switch-class/{historyId}', [StudentApiController::class, 'switchClass']);
         Route::post('/change-password', [StudentApiController::class, 'changePassword']);
         Route::get('/support/history', [StudentApiController::class, 'getSupportHistory']);
     });

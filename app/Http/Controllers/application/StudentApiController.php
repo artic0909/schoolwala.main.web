@@ -25,6 +25,8 @@ use App\Mail\EnquiryRecieved;
 use App\Mail\WaiverReceived;
 use App\Mail\SubscriptionMailFromStudent;
 use App\Mail\SubscriptionActivateInactiveMail;
+use App\Models\StudentClassHistory;
+use Illuminate\Support\Facades\DB;
 use Razorpay\Api\Api;
 
 class StudentApiController extends AppController
@@ -68,6 +70,10 @@ class StudentApiController extends AppController
         $profile->save();
 
         $class = Classes::with('board')->find($student->class_id);
+        $classHistories = StudentClassHistory::where('student_id', $student->id)
+            ->with('class.board')
+            ->orderBy('id', 'desc')
+            ->get();
         $hasGpFreeTrial = $student->hasActiveGpFreeAccess();
         $gpFreeTrialEndDate = $student->gp_free_trial_end_date
             ? $student->gp_free_trial_end_date->format('d M Y')
@@ -77,9 +83,127 @@ class StudentApiController extends AppController
             'student' => $student,
             'profile' => $profile,
             'class_details' => $class,
+            'class_histories' => $classHistories,
             'has_gp_free_trial' => $hasGpFreeTrial,
             'gp_free_trial_end_date' => $gpFreeTrialEndDate,
         ], 'Profile retrieved successfully.');
+    }
+
+    /**
+     * Promote student to another class (archives current class & roll ID).
+     */
+    public function promoteClass(Request $request)
+    {
+        $request->validate([
+            'class_id' => 'required|integer|exists:classes,id',
+        ]);
+
+        $student = $request->user();
+        $newClassId = (int) $request->class_id;
+
+        if ($newClassId === (int) $student->class_id) {
+            return $this->sendError('You are already enrolled in this class.', [], 422);
+        }
+
+        $newClass = Classes::with('board')->findOrFail($newClassId);
+
+        DB::transaction(function () use ($student, $newClassId) {
+            // 1. Archive current class & roll number
+            StudentClassHistory::create([
+                'student_id' => $student->id,
+                'class_id' => $student->class_id,
+                'roll_number' => $student->student_id,
+                'account_type' => $student->type ?? 'regular',
+                'promoted_at' => now(),
+            ]);
+
+            // 2. Update student to new class with new board-aware student_id
+            $student->class_id = $newClassId;
+            $student->student_id = Student::generateStudentId($newClassId);
+            $student->save();
+
+            // 3. If waiver student, ensure active waiver subscription exists for new class
+            if ($student->type === 'waiver') {
+                $fees = Fees::where('class_id', $newClassId)->first() ?? Fees::first();
+                if ($fees) {
+                    Subscribers::updateOrCreate(
+                        [
+                            'student_id' => $student->id,
+                            'class_id' => $newClassId,
+                        ],
+                        [
+                            'fees_id' => $fees->id,
+                            'subscription_type' => 'waiver',
+                            'payment_mode' => 'waiver',
+                            'amount' => 0,
+                            'status' => 'active',
+                            'subscription_date' => now()->toDateString(),
+                            'expiry_date' => null,
+                        ]
+                    );
+                }
+            }
+        });
+
+        $student->refresh();
+        $student->load('classes.board', 'groundPartner');
+        $boardLabel = $newClass->board ? ' (' . $newClass->board->name . ')' : '';
+
+        return $this->sendResponse([
+            'student' => $student,
+            'class_details' => $newClass,
+        ], "Promoted to {$newClass->name}{$boardLabel}! Your new Student ID is {$student->student_id}.");
+    }
+
+    /**
+     * Switch student back to an archived class from Academic History.
+     */
+    public function switchClass(Request $request, $historyId)
+    {
+        $student = $request->user();
+
+        $history = StudentClassHistory::where('id', $historyId)
+            ->where('student_id', $student->id)
+            ->with('class.board')
+            ->first();
+
+        if (!$history) {
+            return $this->sendError('Academic history record not found.', [], 404);
+        }
+
+        $targetClassId = $history->class_id;
+        $targetRollNumber = $history->roll_number;
+
+        if ((int) $targetClassId === (int) $student->class_id) {
+            return $this->sendError('You are already in this class.', [], 422);
+        }
+
+        DB::transaction(function () use ($student, $history, $targetClassId, $targetRollNumber) {
+            $oldActiveClassId = $student->class_id;
+            $oldActiveRollNumber = $student->student_id;
+
+            $history->update([
+                'class_id' => $oldActiveClassId,
+                'roll_number' => $oldActiveRollNumber,
+                'account_type' => $student->type ?? 'regular',
+                'promoted_at' => now(),
+            ]);
+
+            $student->class_id = $targetClassId;
+            $student->student_id = $targetRollNumber;
+            $student->save();
+        });
+
+        $student->refresh();
+        $student->load('classes.board', 'groundPartner');
+        $targetClass = $history->class;
+        $boardLabel = ($targetClass && $targetClass->board) ? ' (' . $targetClass->board->name . ')' : '';
+        $className = $targetClass ? $targetClass->name : 'selected class';
+
+        return $this->sendResponse([
+            'student' => $student,
+            'class_details' => $targetClass,
+        ], "Switched back to {$className}{$boardLabel} (ID: {$targetRollNumber}).");
     }
 
     /**
