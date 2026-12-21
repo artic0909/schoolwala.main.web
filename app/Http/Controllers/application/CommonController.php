@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\application;
 
+use App\Models\Board;
 use App\Models\Classes;
 use App\Models\Story;
 use App\Models\Faculty;
@@ -12,11 +13,26 @@ use Illuminate\Http\Request;
 class CommonController extends AppController
 {
     /**
-     * Get all classes.
+     * Get all boards.
+     */
+    public function getBoards()
+    {
+        $boards = Board::orderBy('name')->get();
+        return $this->sendResponse($boards, 'Boards retrieved successfully.');
+    }
+
+    /**
+     * Get all classes with board info (ordered like website registration).
      */
     public function getClasses()
     {
-        $classes = Classes::all();
+        $classes = Classes::with('board')
+            ->leftJoin('boards', 'classes.board_id', '=', 'boards.id')
+            ->select('classes.*')
+            ->orderByRaw('CASE WHEN classes.board_id IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('boards.name', 'asc')
+            ->orderBy('classes.id', 'asc')
+            ->get();
         return $this->sendResponse($classes, 'Classes retrieved successfully.');
     }
 

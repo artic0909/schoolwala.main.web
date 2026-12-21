@@ -67,12 +67,18 @@ class StudentApiController extends AppController
         $profile->no_practise_test = $totalTests;
         $profile->save();
 
-        $class = Classes::find($student->class_id);
+        $class = Classes::with('board')->find($student->class_id);
+        $hasGpFreeTrial = $student->hasActiveGpFreeAccess();
+        $gpFreeTrialEndDate = $student->gp_free_trial_end_date
+            ? $student->gp_free_trial_end_date->format('d M Y')
+            : null;
 
         return $this->sendResponse([
             'student' => $student,
             'profile' => $profile,
-            'class_details' => $class
+            'class_details' => $class,
+            'has_gp_free_trial' => $hasGpFreeTrial,
+            'gp_free_trial_end_date' => $gpFreeTrialEndDate,
         ], 'Profile retrieved successfully.');
     }
 
@@ -146,7 +152,8 @@ class StudentApiController extends AppController
             'subjects' => function ($query) {
                 $query->withCount('chapters');
             },
-            'fees'
+            'fees',
+            'board',
         ])
             ->find($student->class_id);
 
@@ -154,11 +161,15 @@ class StudentApiController extends AppController
             return $this->sendError('Class not found assigned to student.', [], 404);
         }
 
-        // Check if student has active subscription
+        // Check if student has active subscription (includes waiver & GP free trial)
         $hasSubscription = $this->hasActiveSubscription($student->id, $class->id);
 
-        // Add subscription status to response
+        // Add subscription & GP free trial status to response
         $class->has_active_subscription = $hasSubscription;
+        $class->has_gp_free_trial = $student->hasActiveGpFreeAccess();
+        $class->gp_free_trial_end_date = $student->gp_free_trial_end_date
+            ? $student->gp_free_trial_end_date->format('d M Y')
+            : null;
 
         return $this->sendResponse($class, 'Class with subjects retrieved successfully.');
     }

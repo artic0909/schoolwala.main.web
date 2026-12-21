@@ -81,11 +81,18 @@ class AuthController extends AppController
         }
 
         $token = $student->createToken('auth_token')->plainTextToken;
+        $student->load('studentClass.board', 'groundPartner');
+        $hasGpFreeTrial = $student->hasActiveGpFreeAccess();
+        $gpFreeTrialEndDate = $student->gp_free_trial_end_date
+            ? $student->gp_free_trial_end_date->format('d M Y')
+            : null;
 
         return $this->sendResponse([
             'student' => $student,
             'token' => $token,
             'token_type' => 'Bearer',
+            'has_gp_free_trial' => $hasGpFreeTrial,
+            'gp_free_trial_end_date' => $gpFreeTrialEndDate,
         ], 'Student registered successfully.');
     }
 
@@ -106,11 +113,18 @@ class AuthController extends AppController
         }
 
         $token = $student->createToken('auth_token')->plainTextToken;
+        $student->load('studentClass.board', 'groundPartner');
+        $hasGpFreeTrial = $student->hasActiveGpFreeAccess();
+        $gpFreeTrialEndDate = $student->gp_free_trial_end_date
+            ? $student->gp_free_trial_end_date->format('d M Y')
+            : null;
 
         return $this->sendResponse([
             'student' => $student,
             'token' => $token,
             'token_type' => 'Bearer',
+            'has_gp_free_trial' => $hasGpFreeTrial,
+            'gp_free_trial_end_date' => $gpFreeTrialEndDate,
         ], 'Student logged in successfully.');
     }
 
