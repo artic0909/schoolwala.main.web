@@ -254,6 +254,7 @@ class StudentController extends Controller
 
             // Check Ground Partner Code if provided
             $gpId = null;
+            $gpFreeTrialEndDate = null;
             if ($request->filled('gp_code')) {
                 $code = trim($request->gp_code);
                 $groundPartner = GroundPartner::where('code', $code)->where('status', 'Active')->first();
@@ -266,6 +267,9 @@ class StudentController extends Controller
                 }
 
                 $gpId = $groundPartner->id;
+                if ($groundPartner->free_flag && (int) $groundPartner->no_of_free_days > 0) {
+                    $gpFreeTrialEndDate = now()->addDays((int) $groundPartner->no_of_free_days)->endOfDay();
+                }
             }
 
             // ----- AUTO GENERATE STUDENT ID -----
@@ -275,6 +279,7 @@ class StudentController extends Controller
             $student = Student::create([
                 'class_id'     => $request->class_id,
                 'gp_id'        => $gpId,
+                'gp_free_trial_end_date' => $gpFreeTrialEndDate,
                 'student_id'   => $studentId,
                 'student_name' => $request->student_name,
                 'parent_name'  => $request->parent_name,

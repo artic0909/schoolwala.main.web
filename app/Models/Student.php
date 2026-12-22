@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use App\Models\Subscribers;
@@ -22,6 +23,7 @@ class Student extends Authenticatable
     protected $fillable = [
         'class_id',
         'gp_id',
+        'gp_free_trial_end_date',
         'student_id',
         'student_name',
         'parent_name',
@@ -51,6 +53,7 @@ class Student extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'gp_free_trial_end_date' => 'datetime',
             'password' => 'hashed',
         ];
     }
@@ -177,9 +180,16 @@ class Student extends Authenticatable
 
     /**
      * Get the end date of GP free trial access if applicable.
+     * Uses the stored date from registration when available so later admin GP edits
+     * do not retroactively change existing students' trial durations.
      */
-    public function getGpFreeTrialEndDateAttribute()
+    public function getGpFreeTrialEndDateAttribute($value)
     {
+        if (!empty($value)) {
+            return Carbon::parse($value);
+        }
+
+        // Fallback for legacy students registered before gp_free_trial_end_date was stored
         $gp = $this->groundPartner;
         if (!$gp || !$gp->free_flag || (int) $gp->no_of_free_days <= 0 || !$this->created_at) {
             return null;
