@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\application;
 
+use App\Helpers\ImageHelper;
 use App\Models\Classes;
 use App\Models\StudentProfile;
 use App\Models\Feedback;
@@ -221,7 +222,16 @@ class StudentApiController extends AppController
         $profile = StudentProfile::firstOrCreate(['student_id' => $student->id]);
 
         if ($request->hasFile('profile_image')) {
-            $path = $request->file('profile_image')->store('profile_images', 'public');
+            if ($profile->profile_image && \Illuminate\Support\Facades\Storage::disk('public')->exists($profile->profile_image)) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($profile->profile_image);
+            }
+            $path = ImageHelper::compressAndStore(
+                $request->file('profile_image'),
+                'profile_images',
+                'public',
+                800,
+                75
+            );
             $profile->profile_image = $path;
             $profile->profile_icon = null;
         } elseif ($request->filled('profile_icon')) {

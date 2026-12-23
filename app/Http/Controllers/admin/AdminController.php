@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\admin;
 
+use App\Helpers\ImageHelper;
 use App\Http\Controllers\Controller;
 use App\Mail\InvoiceMail;
 use App\Mail\SubscriptionActivateInactiveMail;
@@ -1706,7 +1707,13 @@ class AdminController extends Controller
 
             $thumbnail = null;
             if ($request->hasFile('video_thumbnail')) {
-                $thumbnail = $request->file('video_thumbnail')->store('thumbnails', 'public');
+                $thumbnail = ImageHelper::compressAndStore(
+                    $request->file('video_thumbnail'),
+                    'thumbnails',
+                    'public',
+                    1000,
+                    75
+                );
             }
 
             // Save video
@@ -1762,7 +1769,13 @@ class AdminController extends Controller
                     unlink(public_path('storage/' . $video->video_thumbnail));
                 }
 
-                $thumbnail = $request->file('video_thumbnail')->store('thumbnails', 'public');
+                $thumbnail = ImageHelper::compressAndStore(
+                    $request->file('video_thumbnail'),
+                    'thumbnails',
+                    'public',
+                    1000,
+                    75
+                );
             }
 
             // Build base update array
@@ -3291,7 +3304,13 @@ class AdminController extends Controller
             'sort_order' => 'nullable|integer',
         ]);
 
-        $path = $request->file('image')->store('app_banners', 'public');
+        $path = ImageHelper::compressAndStore(
+            $request->file('image'),
+            'app_banners',
+            'public',
+            1200,
+            78
+        );
 
         AppBanner::create([
             'image' => $path,
@@ -3315,7 +3334,13 @@ class AdminController extends Controller
             if ($banner->image && \Illuminate\Support\Facades\Storage::disk('public')->exists($banner->image)) {
                 \Illuminate\Support\Facades\Storage::disk('public')->delete($banner->image);
             }
-            $banner->image = $request->file('image')->store('app_banners', 'public');
+            $banner->image = ImageHelper::compressAndStore(
+                $request->file('image'),
+                'app_banners',
+                'public',
+                1200,
+                78
+            );
         }
 
         $banner->sort_order = (int) ($request->sort_order ?? 0);
