@@ -219,6 +219,13 @@ Route::prefix('admin')->group(function () {
         Route::patch('/admin-ground-partner/toggle-status/{id}', [AdminController::class, 'adminToggleGroundPartnerStatus'])->name('admin.admin-ground-partner.toggle-status');
         // Ground Partners (GP) Routes End ============================================================================================>
 
+        // App Banners (Ads) Routes Start =============================================================================================>
+        Route::get('/admin-banners', [AdminController::class, 'adminBannersView'])->name('admin.admin-banners');
+        Route::post('/admin-banners', [AdminController::class, 'addAppBanner'])->name('admin.admin-banners.store');
+        Route::put('/admin-banners/{id}', [AdminController::class, 'updateAppBanner'])->name('admin.admin-banners.update');
+        Route::delete('/admin-banners/{id}', [AdminController::class, 'deleteAppBanner'])->name('admin.admin-banners.delete');
+        // App Banners (Ads) Routes End ===============================================================================================>
+
     });
 });
 // Admins Guard Routes End ==========================================================================================================================>

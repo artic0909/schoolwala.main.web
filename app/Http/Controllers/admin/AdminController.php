@@ -10,6 +10,7 @@ use App\Mail\WaiverMailBack;
 use App\Mail\WaiverRejectMail;
 use App\Models\AboutUs;
 use App\Models\Admin;
+use App\Models\AppBanner;
 use App\Models\Blog;
 use App\Models\Board;
 use App\Models\Chapter;
@@ -3275,4 +3276,72 @@ class AdminController extends Controller
         ));
     }
     // Ground Partners (GP) Module ====================================================================================================>
+
+    // App Banners (Ads) Module ======================================================================================================>
+    public function adminBannersView()
+    {
+        $banners = AppBanner::orderBy('sort_order', 'asc')->orderBy('id', 'desc')->get();
+        return view('admin.admin-banners', compact('banners'));
+    }
+
+    public function addAppBanner(Request $request)
+    {
+        $request->validate([
+            'title' => 'nullable|string|max:255',
+            'image' => 'required|image|mimes:jpeg,png,jpg,webp|max:4096',
+            'link_url' => 'nullable|url|max:500',
+            'sort_order' => 'nullable|integer',
+        ]);
+
+        $path = $request->file('image')->store('app_banners', 'public');
+
+        AppBanner::create([
+            'title' => $request->title,
+            'image' => $path,
+            'link_url' => $request->link_url,
+            'sort_order' => (int) ($request->sort_order ?? 0),
+            'is_active' => $request->has('is_active') ? true : true,
+        ]);
+
+        return redirect()->back()->with('success', 'App ad banner added successfully!');
+    }
+
+    public function updateAppBanner(Request $request, $id)
+    {
+        $banner = AppBanner::findOrFail($id);
+
+        $request->validate([
+            'title' => 'nullable|string|max:255',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
+            'link_url' => 'nullable|url|max:500',
+            'sort_order' => 'nullable|integer',
+        ]);
+
+        if ($request->hasFile('image')) {
+            if ($banner->image && \Illuminate\Support\Facades\Storage::disk('public')->exists($banner->image)) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($banner->image);
+            }
+            $banner->image = $request->file('image')->store('app_banners', 'public');
+        }
+
+        $banner->title = $request->title;
+        $banner->link_url = $request->link_url;
+        $banner->sort_order = (int) ($request->sort_order ?? 0);
+        $banner->is_active = $request->boolean('is_active');
+        $banner->save();
+
+        return redirect()->back()->with('success', 'App ad banner updated successfully!');
+    }
+
+    public function deleteAppBanner($id)
+    {
+        $banner = AppBanner::findOrFail($id);
+        if ($banner->image && \Illuminate\Support\Facades\Storage::disk('public')->exists($banner->image)) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($banner->image);
+        }
+        $banner->delete();
+
+        return redirect()->back()->with('success', 'App ad banner deleted successfully!');
+    }
+    // App Banners (Ads) Module ======================================================================================================>
 }

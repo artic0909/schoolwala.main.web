@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\application;
 
+use App\Models\AppBanner;
 use App\Models\Board;
 use App\Models\Classes;
 use App\Models\Story;
@@ -12,6 +13,28 @@ use Illuminate\Http\Request;
 
 class CommonController extends AppController
 {
+    /**
+     * Get active app ad banners for home/my-class carousel.
+     */
+    public function getAppBanners()
+    {
+        $banners = AppBanner::where('is_active', true)
+            ->orderBy('sort_order', 'asc')
+            ->orderBy('id', 'desc')
+            ->get()
+            ->map(function ($banner) {
+                return [
+                    'id' => $banner->id,
+                    'title' => $banner->title,
+                    'image_url' => $banner->image ? asset('storage/' . $banner->image) : null,
+                    'link_url' => $banner->link_url,
+                    'sort_order' => $banner->sort_order,
+                ];
+            });
+
+        return $this->sendResponse($banners, 'App banners retrieved successfully.');
+    }
+
     /**
      * Get all boards.
      */

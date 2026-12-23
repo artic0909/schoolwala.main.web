@@ -20,6 +20,7 @@ Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
 // Common Data
+Route::get('/app-banners', [CommonController::class, 'getAppBanners']);
 Route::get('/boards', [CommonController::class, 'getBoards']);
 Route::get('/classes', [CommonController::class, 'getClasses']);
 Route::get('/stories', [CommonController::class, 'getStories']);
